@@ -1,0 +1,18 @@
+{
+  "name": "My Health by Finlay",
+  "short_name": "My Health",
+  "description": "Your Health. Our Priority. Global healthcare companion for records, appointments, family care, and wellness.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F2F8FF",
+  "theme_color": "#073B8C",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/brand/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

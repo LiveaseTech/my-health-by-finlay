@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" role="img" aria-label="My Health by Finlay app icon">
+  <defs>
+    <linearGradient id="finlayAppLeft" x1="8" y1="70" x2="68" y2="16" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#073B8C" />
+      <stop offset="60%" stop-color="#0088CC" />
+      <stop offset="100%" stop-color="#00B8E6" />
+    </linearGradient>
+    <linearGradient id="finlayAppRight" x1="48" y1="24" x2="112" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00B8E6" />
+      <stop offset="55%" stop-color="#1EC78A" />
+      <stop offset="100%" stop-color="#39D353" />
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="124" height="124" rx="28" fill="#FFFFFF" stroke="#CBE6FB" stroke-width="2" />
+  <g transform="translate(13, 28) scale(0.85)">
+    <path
+      d="M22 66C11 66 6 54 11 40C16 25 27 14 38 14C48 14 57 26 65 40C72 52 80 62 90 62C101 62 110 50 110 38C110 29 104 24 97 24C89 24 83 32 76 42"
+      stroke="url(#finlayAppRight)"
+      stroke-width="14"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+    <path
+      d="M16 56C10 47 11 33 19 22C26 13 35 12 43 17C51 22 57 32 64 43"
+      stroke="url(#finlayAppLeft)"
+      stroke-width="14"
+      stroke-linecap="round"
+    />
+    <circle cx="88" cy="14" r="9.5" fill="#FFB800" />
+  </g>
+</svg>

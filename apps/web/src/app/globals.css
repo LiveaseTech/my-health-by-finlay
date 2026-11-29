@@ -1,0 +1,28 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --brand-deep-blue: #073B8C;
+  --brand-electric-cyan: #00B8E6;
+  --brand-vibrant-green: #39D353;
+  --brand-bright-amber: #FFB800;
+  --brand-pure-white: #FFFFFF;
+  --brand-surface-canvas: #F2F8FF;
+  --brand-surface-light-blue: #E6F4FE;
+  --brand-border-light-blue: #CBE6FB;
+}
+
+html,
+body {
+  background-color: var(--brand-surface-canvas);
+  color: #1E3A5F;
+  font-family: var(--font-montserrat), 'Montserrat', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Accessible focus ring using brand Electric Cyan */
+*:focus-visible {
+  outline: 2px solid #00B8E6;
+  outline-offset: 2px;
+}

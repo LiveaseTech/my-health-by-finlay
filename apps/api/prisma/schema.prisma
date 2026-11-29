@@ -1,0 +1,144 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum VerificationStatus {
+  UNVERIFIED
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum RecordCategory {
+  LAB_RESULT
+  PRESCRIPTION
+  IMMUNIZATION
+  IMAGING
+  CLINICAL_SUMMARY
+}
+
+enum AppointmentStatus {
+  REQUESTED
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+}
+
+enum BillingStatus {
+  FREE_LAUNCH
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+}
+
+model User {
+  id                 String             @id @default(uuid())
+  email              String             @unique
+  fullName           String
+  countryCode        String             @db.VarChar(2)
+  preferredLocale    String             @default("en")
+  verificationStatus VerificationStatus @default(UNVERIFIED)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  verifications IdentityVerificationAttempt[]
+  familyMembers FamilyMember[]
+  healthRecords HealthRecordMetadata[]
+  appointments  Appointment[]
+  auditLogs     AuditLog[]
+  billing       BillingAccount?
+}
+
+model IdentityVerificationAttempt {
+  id                 String             @id @default(uuid())
+  userId             String
+  countryCode        String             @db.VarChar(2)
+  methodCode         String
+  providerName       String
+  externalSessionRef String?
+  status             VerificationStatus @default(PENDING)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, countryCode])
+}
+
+model FamilyMember {
+  id           String   @id @default(uuid())
+  ownerUserId  String
+  displayName  String
+  relationship String
+  countryCode  String   @db.VarChar(2)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  owner User @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  @@index([ownerUserId])
+}
+
+model HealthRecordMetadata {
+  id             String         @id @default(uuid())
+  userId         String
+  category       RecordCategory
+  title          String
+  issuedAt       DateTime
+  vaultObjectKey String         // Pointer to encrypted object storage; never raw PHI in metadata
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, category])
+}
+
+model Appointment {
+  id           String            @id @default(uuid())
+  userId       String
+  facilityName String
+  clinician    String?
+  countryCode  String            @db.VarChar(2)
+  scheduledFor DateTime
+  status       AppointmentStatus @default(REQUESTED)
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, scheduledFor])
+}
+
+model AuditLog {
+  id           String   @id @default(uuid())
+  actorUserId  String?
+  action       String
+  resourceType String
+  resourceId   String?
+  metadataJson Json?
+  createdAt    DateTime @default(now())
+
+  actor User? @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([actorUserId, createdAt])
+  @@index([resourceType, resourceId])
+}
+
+// Future Payment Readiness — disabled at launch (PAYMENTS_ENABLED=false)
+model BillingAccount {
+  id               String        @id @default(uuid())
+  userId           String        @unique
+  status           BillingStatus @default(FREE_LAUNCH)
+  planCode         String        @default("GLOBAL_FREE_LAUNCH")
+  externalCustomer String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
