@@ -2,8 +2,12 @@
   "expo": {
     "name": "My Health by Finlay",
     "slug": "my-health-by-finlay",
+    "owner": "finlayhealths-team",
     "version": "0.1.0",
-    "platforms": ["ios", "android"],
+    "platforms": [
+      "ios",
+      "android"
+    ],
     "orientation": "portrait",
     "scheme": "myhealthfinlay",
     "userInterfaceStyle": "light",
@@ -32,6 +36,14 @@
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "router": {
+        "origin": false
+      },
+      "eas": {
+        "projectId": "7cfa0ff2-1fd9-4271-a7f0-8faebfd0d2cd"
+      }
     }
   }
 }
