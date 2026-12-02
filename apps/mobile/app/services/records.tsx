@@ -6,6 +6,7 @@ import { Button } from '../../src/components/Button';
 import { Card } from '../../src/components/Card';
 import { ScreenHeader } from '../../src/components/ScreenHeader';
 import { useCareState } from '../../src/context/CareStateContext';
+import { apiPost } from '../../src/services/apiClient';
 import {
   captureDocumentWithCamera,
   pickMedicalDocument,
@@ -41,6 +42,11 @@ export default function HealthRecordsScreen() {
     }
     const targetCat = selectedCategory === 'ALL' ? 'PRESCRIPTION' : selectedCategory;
     addStagedUpload(targetCat, asset);
+    void apiPost('/records/upload-intent', {
+      category: targetCat,
+      title: asset.name,
+      fileName: asset.name,
+    });
     setStatusMessage(`Staged ${asset.name} for encrypted vault upload.`);
   }
 
@@ -52,6 +58,11 @@ export default function HealthRecordsScreen() {
     }
     const targetCat = selectedCategory === 'ALL' ? 'LAB_RESULT' : selectedCategory;
     addStagedUpload(targetCat, asset);
+    void apiPost('/records/upload-intent', {
+      category: targetCat,
+      title: asset.name,
+      fileName: asset.name,
+    });
     setStatusMessage(`Staged ${asset.name} for encrypted vault upload.`);
   }
 

@@ -6,6 +6,7 @@ import { Button } from '../../src/components/Button';
 import { Card } from '../../src/components/Card';
 import { ScreenHeader } from '../../src/components/ScreenHeader';
 import { useCareState } from '../../src/context/CareStateContext';
+import { apiPost } from '../../src/services/apiClient';
 import { serviceScreenStyles as s } from '../../src/theme/serviceScreenStyles';
 
 const MODES = ['In-Clinic Visit', 'Video Telehealth'] as const;
@@ -16,6 +17,18 @@ export default function BookAppointmentsScreen() {
   const [visitMode, setVisitMode] = useState<string>(MODES[0]);
   const [selectedSlot, setSelectedSlot] = useState<string>(SLOTS[0]);
   const [confirmed, setConfirmed] = useState<boolean>(false);
+
+  function handleConfirmAppointment() {
+    setConfirmed(true);
+    void apiPost('/appointments', {
+      facilityName: assignedFamilyDoctor ?? `Verified Partner Clinic (${countryCode})`,
+      clinician: assignedFamilyDoctor ?? undefined,
+      countryCode,
+      consultationMode:
+        visitMode === 'Video Telehealth' ? 'VIDEO_TELEHEALTH' : 'IN_CLINIC',
+      slotLabel: selectedSlot,
+    });
+  }
 
   return (
     <SafeAreaView style={s.safeArea} edges={['top']}>
@@ -80,7 +93,7 @@ export default function BookAppointmentsScreen() {
           <Button
             label="Preview Appointment Request"
             variant="primary"
-            onPress={() => setConfirmed(true)}
+            onPress={handleConfirmAppointment}
           />
         </Card>
 

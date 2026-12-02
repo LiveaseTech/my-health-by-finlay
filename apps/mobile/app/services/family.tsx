@@ -6,6 +6,7 @@ import { Button } from '../../src/components/Button';
 import { Card } from '../../src/components/Card';
 import { ScreenHeader } from '../../src/components/ScreenHeader';
 import { useCareState } from '../../src/context/CareStateContext';
+import { apiPost } from '../../src/services/apiClient';
 import { serviceScreenStyles as s } from '../../src/theme/serviceScreenStyles';
 import { mobileTheme } from '../../src/theme/theme';
 
@@ -20,9 +21,16 @@ export default function FamilyHealthScreen() {
     if (!trimmed) {
       return;
     }
+    const cleanRel = relationship.trim() || 'Family Member';
     addFamilyMember({
       displayName: trimmed,
-      relationship: relationship.trim() || 'Family Member',
+      relationship: cleanRel,
+      carerCanApproveRefills,
+    });
+    void apiPost('/family', {
+      displayName: trimmed,
+      relationship: cleanRel,
+      countryCode,
       carerCanApproveRefills,
     });
     setDisplayName('');
