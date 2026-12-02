@@ -36,15 +36,53 @@ enum BillingStatus {
   CANCELLED
 }
 
+enum PlatformRole {
+  SUPER_ADMIN
+  OPS_ADMIN
+  COMPLIANCE_ADMIN
+  FINANCE_ADMIN
+  SUPPORT_ADMIN
+  LEAD_ARCHITECT
+  BACKEND_ENGINEER
+  APP_ENGINEER
+  DEVOPS_SRE
+  CLINICIAN
+  HOSPITAL_ADMIN
+  PHARMACY_VENDOR
+  MOBILITY_VENDOR
+  PATIENT
+  FAMILY_CARER
+}
+
+enum SchemeReviewStatus {
+  PENDING_REVIEW
+  VERIFIED_OFFICIAL
+  REJECTED
+}
+
+enum RefillStatus {
+  ACTIVE
+  REMINDER_SENT
+  APPROVED_DISPATCHED
+}
+
+enum MobilityServiceType {
+  AMBULANCE
+  WHEELCHAIR_CAR
+  HELPFUL_HANDS
+}
+
 model User {
-  id                 String             @id @default(uuid())
-  email              String             @unique
-  fullName           String
-  countryCode        String             @db.VarChar(2)
-  preferredLocale    String             @default("en")
-  verificationStatus VerificationStatus @default(UNVERIFIED)
-  createdAt          DateTime           @default(now())
-  updatedAt          DateTime           @updatedAt
+  id                     String             @id @default(uuid())
+  email                  String             @unique
+  fullName               String
+  role                   PlatformRole       @default(PATIENT)
+  countryCode            String             @db.VarChar(2)
+  preferredLocale        String             @default("en")
+  verificationStatus     VerificationStatus @default(UNVERIFIED)
+  privacyConsentAccepted DateTime?
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
 
   verifications IdentityVerificationAttempt[]
   familyMembers FamilyMember[]
@@ -52,6 +90,9 @@ model User {
   appointments  Appointment[]
   auditLogs     AuditLog[]
   billing       BillingAccount?
+  familyDoctors FamilyDoctorAssignment[]
+  refillCycles  MedicationRefillCycle[]
+  mobilityTrips MobilityDispatchRequest[]
 }
 
 model IdentityVerificationAttempt {
@@ -141,4 +182,71 @@ model BillingAccount {
   updatedAt        DateTime      @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model FamilyDoctorAssignment {
+  id                 String   @id @default(uuid())
+  patientUserId      String
+  clinicianName      String
+  specialty          String
+  emergencyAlertsOn  Boolean  @default(true)
+  refillAlertsOn     Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  patient User @relation(fields: [patientUserId], references: [id], onDelete: Cascade)
+
+  @@index([patientUserId])
+}
+
+model MedicationRefillCycle {
+  id               String       @id @default(uuid())
+  patientUserId    String
+  medicationLabel  String
+  endsAt           DateTime
+  status           RefillStatus @default(ACTIVE)
+  approvedByUserId String?
+  doctorNotifiedAt DateTime?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  patient User @relation(fields: [patientUserId], references: [id], onDelete: Cascade)
+
+  @@index([patientUserId, status])
+}
+
+model MobilityDispatchRequest {
+  id                 String              @id @default(uuid())
+  patientUserId      String
+  serviceType        MobilityServiceType
+  countryCode        String              @db.VarChar(2)
+  pickupSummary      String
+  destinationSummary String
+  notifyFamilyDoctor Boolean             @default(true)
+  status             String              @default("REQUESTED")
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  patient User @relation(fields: [patientUserId], references: [id], onDelete: Cascade)
+
+  @@index([patientUserId, serviceType])
+}
+
+model GovernmentWelfareScheme {
+  id                 String             @id @default(uuid())
+  countryCode        String             @db.VarChar(2)
+  schemeName         String
+  regionLabel        String
+  eligibilitySummary String
+  benefitsSummary    String
+  enrollmentWindow   String
+  officialDomain     String
+  officialSourceUrl  String
+  reviewStatus       SchemeReviewStatus @default(PENDING_REVIEW)
+  reviewedByUserId   String?
+  lastVerifiedAt     DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  @@index([countryCode, reviewStatus])
 }
