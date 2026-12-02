@@ -9,6 +9,7 @@ import { StatusBar } from 'expo-status-bar';
 import React from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { CareStateProvider } from '../src/context/CareStateContext';
 import { mobileTheme } from '../src/theme/theme';
 
 export default function RootLayout() {
@@ -28,11 +29,13 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" backgroundColor={mobileTheme.colors.surfaceCanvas} />
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="index" />
-        <Stack.Screen name="(tabs)" />
-      </Stack>
+      <CareStateProvider>
+        <StatusBar style="dark" backgroundColor={mobileTheme.colors.surfaceCanvas} />
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="index" />
+          <Stack.Screen name="(tabs)" />
+        </Stack>
+      </CareStateProvider>
     </SafeAreaProvider>
   );
 }

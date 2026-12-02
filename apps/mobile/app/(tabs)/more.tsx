@@ -1,3 +1,4 @@
+import { useRouter, type Href } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -5,12 +6,15 @@ import { Badge } from '../../src/components/Badge';
 import { Button } from '../../src/components/Button';
 import { Card } from '../../src/components/Card';
 import { CountrySelector } from '../../src/components/CountrySelector';
+import { useCareState } from '../../src/context/CareStateContext';
 import { GLOBAL_COUNTRIES } from '../../src/data/globalConfig';
+import { GOVERNANCE_GROUPS } from '../../src/data/servicesCatalog';
 import { requestNotificationPermission } from '../../src/services/notifications';
 import { mobileTheme } from '../../src/theme/theme';
 
 export default function MoreScreen() {
-  const [countryCode, setCountryCode] = useState<string>('GB');
+  const router = useRouter();
+  const { countryCode, setCountryCode } = useCareState();
   const [notifStatus, setNotifStatus] = useState<string>('Not requested');
 
   const selectedCountry = useMemo(
@@ -30,8 +34,8 @@ export default function MoreScreen() {
           <Badge label="More & Global Settings" tone="blue" />
           <Text style={styles.title}>Global Region &amp; Safeguards</Text>
           <Text style={styles.subtitle}>
-            Configure country-specific verification options, notifications, and
-            privacy settings.
+            Configure country-specific verification, local government welfare
+            alerts, and platform governance transparency.
           </Text>
         </Card>
 
@@ -50,6 +54,11 @@ export default function MoreScreen() {
               </Text>
             ))}
           </View>
+          <Button
+            label="Browse Local Gov Health Schemes"
+            variant="outline"
+            onPress={() => router.push('/services/schemes' as Href)}
+          />
         </Card>
 
         <Card surface="lightBlue" style={styles.card}>
@@ -63,9 +72,24 @@ export default function MoreScreen() {
         </Card>
 
         <Card surface="white" style={styles.card}>
+          <Text style={styles.sectionHeading}>Platform Roles &amp; Governance (15 Roles)</Text>
+          <Text style={styles.bodyText}>
+            Strict Role-Based Access Control separates patient records, healthcare
+            partners, business admins, and engineering teams. All retention and
+            encrypted company backups follow disclosed privacy consent.
+          </Text>
+          {GOVERNANCE_GROUPS.map((item) => (
+            <View key={item.group} style={styles.methodsBox}>
+              <Text style={styles.methodsTitle}>{item.group}</Text>
+              <Text style={styles.methodItem}>{item.roles}</Text>
+            </View>
+          ))}
+        </Card>
+
+        <Card surface="white" style={styles.card}>
           <Text style={styles.sectionHeading}>Launch &amp; Security Guarantees</Text>
           <Text style={styles.bodyText}>
-            • All launch features are free worldwide (payments disabled).{'\n'}
+            • Core patient launch features are free worldwide ($0).{'\n'}
             • Sensitive tokens use hardware-backed SecureStore.{'\n'}
             • Identity verification requires an accredited provider.
           </Text>

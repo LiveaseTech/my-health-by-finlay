@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Badge } from '../src/components/Badge';
@@ -7,6 +7,7 @@ import { BrandLogo } from '../src/components/BrandLogo';
 import { Button } from '../src/components/Button';
 import { Card } from '../src/components/Card';
 import { CountrySelector } from '../src/components/CountrySelector';
+import { useCareState } from '../src/context/CareStateContext';
 import { GLOBAL_COUNTRIES } from '../src/data/globalConfig';
 import { getStrings } from '../src/i18n/translations';
 import { mobileTheme } from '../src/theme/theme';
@@ -16,7 +17,7 @@ const VALUES = ['Trust', 'Care', 'Global Access', 'Together', 'Wellness'];
 export default function OnboardingScreen() {
   const router = useRouter();
   const strings = getStrings('en');
-  const [countryCode, setCountryCode] = useState<string>('GB');
+  const { countryCode, setCountryCode } = useCareState();
 
   const selectedCountry = useMemo(
     () => GLOBAL_COUNTRIES.find((c) => c.code === countryCode) ?? GLOBAL_COUNTRIES[0],

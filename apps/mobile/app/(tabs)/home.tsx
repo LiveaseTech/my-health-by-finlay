@@ -1,5 +1,6 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useRouter, type Href } from 'expo-router';
 import React from 'react';
 import {
   Pressable,
@@ -12,10 +13,18 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Badge } from '../../src/components/Badge';
 import { BrandLogo } from '../../src/components/BrandLogo';
 import { Card } from '../../src/components/Card';
+import { useCareState } from '../../src/context/CareStateContext';
 import { MOBILE_DASHBOARD_FEATURES } from '../../src/data/globalConfig';
+import {
+  MOBILE_QUICK_PILLARS,
+  TILE_ROUTE_MAP,
+} from '../../src/data/servicesCatalog';
 import { mobileTheme } from '../../src/theme/theme';
 
 export default function MobileHomeScreen() {
+  const router = useRouter();
+  const { countryCode, assignedFamilyDoctor, refillApproved } = useCareState();
+
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       {/* Mobile Header */}
@@ -24,6 +33,7 @@ export default function MobileHomeScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Notifications"
+          onPress={() => router.push('/services/reminders' as Href)}
           style={styles.bellButton}
         >
           <MaterialCommunityIcons
@@ -43,13 +53,25 @@ export default function MobileHomeScreen() {
         <Card surface="white" style={styles.heroCard}>
           <View style={styles.heroBadges}>
             <Badge label="Your Health. Our Priority." tone="blue" />
-            <Badge label="Free Global Access" tone="green" />
+            <Badge label={`Region: ${countryCode} • Free Launch`} tone="green" />
           </View>
           <Text style={styles.heroTitle}>Welcome Back!</Text>
           <Text style={styles.heroSubtitle}>
-            Your global health hub for records, appointments, family care, and
-            daily wellness.
+            Your global health hub for records, appointments, family care,
+            pharmacy refills, mobility support, and local welfare schemes.
           </Text>
+          {assignedFamilyDoctor ? (
+            <View style={styles.familyDocChip}>
+              <MaterialCommunityIcons
+                name="stethoscope"
+                size={15}
+                color={mobileTheme.colors.deepBlue}
+              />
+              <Text style={styles.familyDocChipText}>
+                Family Doctor: {assignedFamilyDoctor}
+              </Text>
+            </View>
+          ) : null}
         </Card>
 
         {/* 6 Colourful Feature Cards */}
@@ -63,6 +85,9 @@ export default function MobileHomeScreen() {
             <Pressable
               key={feature.id}
               accessibilityRole="button"
+              onPress={() =>
+                router.push((TILE_ROUTE_MAP[feature.id] ?? '/services/records') as Href)
+              }
               style={({ pressed }) => [
                 styles.tileWrapper,
                 { opacity: pressed ? 0.92 : 1 },
@@ -92,6 +117,54 @@ export default function MobileHomeScreen() {
                   <Text style={styles.tileSubtitle}>{feature.subtitle}</Text>
                 </View>
               </LinearGradient>
+            </Pressable>
+          ))}
+        </View>
+
+        {/* Pharmacy, Family Doctor, Mobility & Government Welfare Schemes */}
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Care, Mobility &amp; Welfare</Text>
+          <Text style={styles.sectionCount}>
+            {refillApproved ? 'Refill Sent' : '1 Alert'}
+          </Text>
+        </View>
+
+        <View style={styles.pillarsList}>
+          {MOBILE_QUICK_PILLARS.map((pillar) => (
+            <Pressable
+              key={pillar.id}
+              accessibilityRole="button"
+              onPress={() => router.push(pillar.route as Href)}
+              style={({ pressed }) => [{ opacity: pressed ? 0.9 : 1 }]}
+            >
+              <Card surface="white" style={styles.pillarCard}>
+                <View style={styles.pillarRow}>
+                  <View
+                    style={[
+                      styles.pillarIconBox,
+                      { backgroundColor: `${pillar.accentColor}1A` },
+                    ]}
+                  >
+                    <MaterialCommunityIcons
+                      name={pillar.iconName}
+                      size={24}
+                      color={pillar.accentColor}
+                    />
+                  </View>
+                  <View style={styles.pillarText}>
+                    <View style={styles.pillarTopLine}>
+                      <Text style={styles.pillarTitle}>{pillar.title}</Text>
+                      <Badge label={pillar.badgeText} tone="cyan" />
+                    </View>
+                    <Text style={styles.pillarSubtitle}>{pillar.subtitle}</Text>
+                  </View>
+                  <MaterialCommunityIcons
+                    name="chevron-right"
+                    size={22}
+                    color={mobileTheme.colors.textMuted}
+                  />
+                </View>
+              </Card>
             </Pressable>
           ))}
         </View>
@@ -280,5 +353,61 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
     color: mobileTheme.colors.textBody,
+  },
+  familyDocChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: mobileTheme.radii.full,
+    backgroundColor: mobileTheme.colors.surfaceLightBlue,
+    alignSelf: 'flex-start',
+  },
+  familyDocChipText: {
+    fontFamily: mobileTheme.fonts.semibold,
+    fontSize: 12,
+    color: mobileTheme.colors.deepBlue,
+  },
+  pillarsList: {
+    gap: 10,
+  },
+  pillarCard: {
+    padding: 14,
+  },
+  pillarRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  pillarIconBox: {
+    width: 46,
+    height: 46,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pillarText: {
+    flex: 1,
+    gap: 4,
+  },
+  pillarTopLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    flexWrap: 'wrap',
+  },
+  pillarTitle: {
+    fontFamily: mobileTheme.fonts.bold,
+    fontSize: 14,
+    color: mobileTheme.colors.deepBlue,
+  },
+  pillarSubtitle: {
+    fontFamily: mobileTheme.fonts.regular,
+    fontSize: 12,
+    lineHeight: 17,
+    color: mobileTheme.colors.textMuted,
   },
 });
