@@ -6,10 +6,12 @@ import type { ReactNode } from 'react';
 import {
   BarChart3,
   Bell,
+  Building2,
   Globe,
   Heart,
   Home,
   Menu,
+  ShieldCheck,
 } from 'lucide-react';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { Badge } from '@/components/ui/Badge';
@@ -25,6 +27,11 @@ const PRIMARY_NAV_ITEMS: NavItem[] = [
   { href: '/insights', label: 'Insights', icon: BarChart3 },
   { href: '/health-tips', label: 'Health Tips', icon: Heart },
   { href: '/more', label: 'More', icon: Menu },
+];
+
+const PORTAL_NAV_ITEMS: NavItem[] = [
+  { href: '/admin', label: 'Admin & RBAC', icon: ShieldCheck },
+  { href: '/partners', label: 'Partner Consoles', icon: Building2 },
 ];
 
 interface AppShellProps {
@@ -109,7 +116,35 @@ export function AppShell({ children, pageTitle }: AppShellProps) {
               );
             })}
 
-            <div className="mt-4 rounded-brand bg-brand-light-blue p-4">
+            <div className="my-2 border-t border-brand-border pt-2">
+              <p className="px-3 pb-1 text-[11px] font-bold uppercase tracking-wide text-brand-muted">
+                Operations &amp; Partners
+              </p>
+              {PORTAL_NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const active = pathname === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`flex items-center gap-3 rounded-brand px-4 py-2.5 text-sm font-semibold transition ${
+                      active
+                        ? 'bg-brand-deep-blue text-white shadow-brand-card'
+                        : 'text-brand-deep-blue hover:bg-brand-light-blue'
+                    }`}
+                  >
+                    <Icon
+                      className={`h-4 w-4 ${
+                        active ? 'text-brand-cyan-light' : 'text-brand-cyan'
+                      }`}
+                    />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+
+            <div className="mt-2 rounded-brand bg-brand-light-blue p-4">
               <p className="text-xs font-bold uppercase tracking-wide text-brand-deep-blue">
                 Your Health. Our Priority.
               </p>

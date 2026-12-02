@@ -131,6 +131,47 @@ export default function DashboardPage() {
             </Badge>
           </div>
         </Card>
+
+        {/* Secondary Admin & Partner Workspaces */}
+        <section aria-label="Operations and Partner Workspaces">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <Card surface="white" padding="md">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-bold text-brand-deep-blue">
+                  Admin &amp; 15-Role RBAC Console
+                </h3>
+                <Badge tone="blue">Super Admin</Badge>
+              </div>
+              <p className="mt-1.5 text-xs text-brand-body">
+                Manage RBAC permissions, verify Government Health &amp; Welfare
+                Schemes, and audit company-owned retention policies.
+              </p>
+              <Link href="/admin" className="mt-3 inline-block">
+                <Button variant="primary" size="sm">
+                  Open Admin Console
+                </Button>
+              </Link>
+            </Card>
+
+            <Card surface="white" padding="md">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-bold text-brand-deep-blue">
+                  Doctor, Pharmacy &amp; Mobility Portals
+                </h3>
+                <Badge tone="cyan">Partners</Badge>
+              </div>
+              <p className="mt-1.5 text-xs text-brand-body">
+                Inspect simultaneous refill notifications, Family Doctor SOS links,
+                pharmacy fulfillment, and ambulance/mobility dispatches.
+              </p>
+              <Link href="/partners" className="mt-3 inline-block">
+                <Button variant="cyan" size="sm">
+                  Open Partner Consoles
+                </Button>
+              </Link>
+            </Card>
+          </div>
+        </section>
       </div>
     </AppShell>
   );

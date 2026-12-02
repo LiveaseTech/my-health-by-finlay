@@ -8,6 +8,7 @@ import { Card } from '../../src/components/Card';
 import { ScreenHeader } from '../../src/components/ScreenHeader';
 import { useCareState } from '../../src/context/CareStateContext';
 import { MOBILITY_OPTIONS, type MobilityOption } from '../../src/data/servicesCatalog';
+import { apiPost } from '../../src/services/apiClient';
 import { serviceScreenStyles as s } from '../../src/theme/serviceScreenStyles';
 import { mobileTheme } from '../../src/theme/theme';
 
@@ -18,6 +19,22 @@ export default function MobilityVendorsScreen() {
   const [pickupAddress, setPickupAddress] = useState<string>('');
   const [destination, setDestination] = useState<string>('');
   const [requestLogged, setRequestLogged] = useState<boolean>(false);
+
+  function handleMobilitySubmit() {
+    setRequestLogged(true);
+    const serviceTypeMap: Record<MobilityOption['id'], string> = {
+      ambulance: 'AMBULANCE',
+      'wheelchair-car': 'WHEELCHAIR_CAR',
+      'helpful-hands': 'HELPFUL_HANDS',
+    };
+    void apiPost('/care-network/mobility/requests', {
+      serviceType: serviceTypeMap[selectedType],
+      countryCode,
+      pickupSummary: pickupAddress.trim() || 'Current Mobile Location (Preview)',
+      destinationSummary: destination.trim() || 'Nearest Partner Hospital',
+      notifyFamilyDoctor: Boolean(assignedFamilyDoctor),
+    });
+  }
 
   return (
     <SafeAreaView style={s.safeArea} edges={['top']}>
@@ -98,7 +115,7 @@ export default function MobilityVendorsScreen() {
                 : 'Preview Mobility Request'
             }
             variant="primary"
-            onPress={() => setRequestLogged(true)}
+            onPress={handleMobilitySubmit}
           />
         </Card>
       </ScrollView>

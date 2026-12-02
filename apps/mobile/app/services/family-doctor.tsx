@@ -8,16 +8,27 @@ import { Card } from '../../src/components/Card';
 import { ScreenHeader } from '../../src/components/ScreenHeader';
 import { useCareState } from '../../src/context/CareStateContext';
 import { DIRECTORY_PROVIDERS_PREVIEW } from '../../src/data/servicesCatalog';
+import { apiPost } from '../../src/services/apiClient';
 import { serviceScreenStyles as s } from '../../src/theme/serviceScreenStyles';
 
 export default function FamilyDoctorSosScreen() {
   const router = useRouter();
   const {
+    countryCode,
     assignedFamilyDoctor,
     assignFamilyDoctor,
     sosSentAt,
     triggerEmergencySos,
   } = useCareState();
+
+  function handleAssignDoctor(name: string, specialty: string) {
+    assignFamilyDoctor(name);
+    void apiPost('/care-network/family-doctor', {
+      clinicianName: name,
+      specialty,
+      countryCode,
+    });
+  }
 
   return (
     <SafeAreaView style={s.safeArea} edges={['top']}>
@@ -41,7 +52,7 @@ export default function FamilyDoctorSosScreen() {
               <Button
                 label={`Assign ${doc.name}`}
                 variant="outline"
-                onPress={() => assignFamilyDoctor(doc.name)}
+                onPress={() => handleAssignDoctor(doc.name, doc.specialty)}
               />
             </View>
           ))}

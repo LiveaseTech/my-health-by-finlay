@@ -8,6 +8,7 @@ import { Card } from '../../src/components/Card';
 import { ScreenHeader } from '../../src/components/ScreenHeader';
 import { useCareState } from '../../src/context/CareStateContext';
 import { PHARMACY_ITEMS_PREVIEW } from '../../src/data/servicesCatalog';
+import { apiPost } from '../../src/services/apiClient';
 import { serviceScreenStyles as s } from '../../src/theme/serviceScreenStyles';
 import { mobileTheme } from '../../src/theme/theme';
 
@@ -40,6 +41,15 @@ export default function PharmacyRefillScreen() {
     setCartIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     );
+  }
+
+  function handleApproveRefill() {
+    approveRefill();
+    void apiPost('/care-network/pharmacy/refills/approve', {
+      medicationLabel: 'Daily Maintenance Prescription (30d)',
+      approvedByRole: 'PATIENT',
+      assignedFamilyDoctor: assignedFamilyDoctor ?? undefined,
+    });
   }
 
   return (
@@ -90,7 +100,7 @@ export default function PharmacyRefillScreen() {
             <Button
               label="Approve Refill & Notify Doctor"
               variant="green"
-              onPress={approveRefill}
+              onPress={handleApproveRefill}
             />
           )}
         </Card>

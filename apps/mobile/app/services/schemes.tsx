@@ -1,5 +1,5 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Linking, ScrollView, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Badge } from '../../src/components/Badge';
@@ -8,7 +8,11 @@ import { Card } from '../../src/components/Card';
 import { CountrySelector } from '../../src/components/CountrySelector';
 import { ScreenHeader } from '../../src/components/ScreenHeader';
 import { useCareState } from '../../src/context/CareStateContext';
-import { VERIFIED_GOVERNMENT_SCHEMES } from '../../src/data/servicesCatalog';
+import {
+  VERIFIED_GOVERNMENT_SCHEMES,
+  type VerifiedGovScheme,
+} from '../../src/data/servicesCatalog';
+import { apiGet } from '../../src/services/apiClient';
 import { requestNotificationPermission } from '../../src/services/notifications';
 import { serviceScreenStyles as s } from '../../src/theme/serviceScreenStyles';
 import { mobileTheme } from '../../src/theme/theme';
@@ -20,11 +24,35 @@ export default function GovernmentSchemesScreen() {
     schemeAlertsEnabled,
     setSchemeAlertsEnabled,
   } = useCareState();
+  const [liveSchemes, setLiveSchemes] = useState<VerifiedGovScheme[] | null>(null);
 
-  const matchingSchemes = useMemo(
-    () => VERIFIED_GOVERNMENT_SCHEMES.filter((item) => item.countryCode === countryCode),
-    [countryCode],
-  );
+  useEffect(() => {
+    let active = true;
+    async function loadSchemes() {
+      const result = await apiGet<{ schemes?: VerifiedGovScheme[] }>(
+        `/schemes?countryCode=${encodeURIComponent(countryCode)}`,
+        3000,
+      );
+      if (active && result.ok && result.data?.schemes) {
+        setLiveSchemes(result.data.schemes);
+      } else if (active) {
+        setLiveSchemes(null);
+      }
+    }
+    void loadSchemes();
+    return () => {
+      active = false;
+    };
+  }, [countryCode]);
+
+  const matchingSchemes = useMemo(() => {
+    if (liveSchemes && liveSchemes.length > 0) {
+      return liveSchemes;
+    }
+    return VERIFIED_GOVERNMENT_SCHEMES.filter(
+      (item) => item.countryCode === countryCode,
+    );
+  }, [countryCode, liveSchemes]);
 
   async function handleToggleAlerts(nextValue: boolean) {
     if (nextValue) {

@@ -1,8 +1,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ForbiddenException, BadRequestException } from '@nestjs/common';
-import { PlatformRole, SchemeReviewStatus } from '@prisma/client';
-import { Reflector } from '@nestjs/core';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
+import {
+  MobilityServiceType,
+  PlatformRole,
+  RefillStatus,
+  SchemeReviewStatus,
+} from '@prisma/client';
+import { CareNetworkService } from '../dist/care-network/care-network.service.js';
 import { PLATFORM_ROLES_REGISTRY, RolesGuard } from '../dist/rbac/roles.js';
 import { SchemesService } from '../dist/schemes/schemes.service.js';
 
@@ -18,35 +27,41 @@ test('RolesGuard fails closed when session role is missing or unauthorized', () 
   };
   const guard = new RolesGuard(reflector);
 
-  const missingRoleContext = {
-    getHandler: () => ({}),
-    getClass: () => ({}),
-    switchToHttp: () => ({
-      getRequest: () => ({}),
-    }),
-  };
-  assert.throws(() => guard.canActivate(missingRoleContext), ForbiddenException);
+  assert.throws(
+    () =>
+      guard.canActivate({
+        getHandler: () => ({}),
+        getClass: () => ({}),
+        switchToHttp: () => ({ getRequest: () => ({}) }),
+      }),
+    ForbiddenException,
+  );
 
-  const patientContext = {
-    getHandler: () => ({}),
-    getClass: () => ({}),
-    switchToHttp: () => ({
-      getRequest: () => ({ user: { role: PlatformRole.PATIENT } }),
-    }),
-  };
-  assert.throws(() => guard.canActivate(patientContext), ForbiddenException);
+  assert.throws(
+    () =>
+      guard.canActivate({
+        getHandler: () => ({}),
+        getClass: () => ({}),
+        switchToHttp: () => ({
+          getRequest: () => ({ user: { role: PlatformRole.PATIENT } }),
+        }),
+      }),
+    ForbiddenException,
+  );
 
-  const complianceContext = {
-    getHandler: () => ({}),
-    getClass: () => ({}),
-    switchToHttp: () => ({
-      getRequest: () => ({ user: { role: PlatformRole.COMPLIANCE_ADMIN } }),
+  assert.equal(
+    guard.canActivate({
+      getHandler: () => ({}),
+      getClass: () => ({}),
+      switchToHttp: () => ({
+        getRequest: () => ({ user: { role: PlatformRole.COMPLIANCE_ADMIN } }),
+      }),
     }),
-  };
-  assert.equal(guard.canActivate(complianceContext), true);
+    true,
+  );
 });
 
-test('SchemesService rejects spoofed or insecure URLs and queues valid official URLs as PENDING_REVIEW', () => {
+test('SchemesService rejects spoofed/insecure URLs and manages PENDING_REVIEW -> VERIFIED_OFFICIAL workflow', async () => {
   const service = new SchemesService();
 
   assert.equal(service.extractAccreditedGovernmentDomain('http://www.nhs.uk/'), null);
@@ -86,4 +101,47 @@ test('SchemesService rejects spoofed or insecure URLs and queues valid official 
   assert.equal(queued.countryCode, 'GB');
   assert.equal(queued.officialDomain, 'www.nhs.uk');
   assert.equal(queued.reviewStatus, SchemeReviewStatus.PENDING_REVIEW);
+
+  // Must not appear in end-user verified list before review approval
+  const beforeApprove = await service.listVerifiedSchemes('GB');
+  assert.equal(beforeApprove.some((s) => s.id === queued.id), false);
+
+  const verified = service.reviewScheme(queued.id, 'VERIFIED_OFFICIAL');
+  assert.equal(verified.reviewStatus, SchemeReviewStatus.VERIFIED_OFFICIAL);
+
+  const afterApprove = await service.listVerifiedSchemes('GB');
+  assert.equal(afterApprove.some((s) => s.id === queued.id), true);
+
+  assert.throws(
+    () => service.reviewScheme('missing-id', 'REJECTED'),
+    NotFoundException,
+  );
+});
+
+test('CareNetworkService handles pharmacy refills with simultaneous doctor notification and mobility dispatch', () => {
+  const service = new CareNetworkService();
+
+  const items = service.listPharmacyItems('supplement');
+  assert.equal(items.length, 2);
+
+  const refill = service.approveRefill({
+    medicationLabel: 'Maintenance Rx (30d)',
+    approvedByRole: 'FAMILY_CARER',
+    assignedFamilyDoctor: 'Dr. Finlay Partner GP',
+  });
+  assert.equal(refill.status, RefillStatus.APPROVED_DISPATCHED);
+  assert.equal(refill.pharmacyDispatchQueued, true);
+  assert.equal(refill.doctorNotifiedSimultaneously, true);
+  assert.equal(refill.notifiedDoctorName, 'Dr. Finlay Partner GP');
+
+  const dispatch = service.createMobilityDispatch({
+    serviceType: MobilityServiceType.AMBULANCE,
+    countryCode: 'ae',
+    pickupSummary: 'Downtown Dubai',
+    destinationSummary: 'Partner Hospital',
+    notifyFamilyDoctor: true,
+  });
+  assert.equal(dispatch.countryCode, 'AE');
+  assert.equal(dispatch.serviceType, MobilityServiceType.AMBULANCE);
+  assert.equal(dispatch.status, 'REQUESTED');
 });

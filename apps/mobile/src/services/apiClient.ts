@@ -10,12 +10,10 @@ export interface ApiResult<T> {
   errorMessage?: string;
 }
 
-/**
- * Network-resilient REST client designed for variable mobile network speeds
- * and intermittent connectivity.
- */
-export async function apiGet<T>(
+async function apiRequest<T>(
+  method: 'GET' | 'POST',
   path: string,
+  body?: unknown,
   timeoutMs = 8000,
 ): Promise<ApiResult<T>> {
   const controller = new AbortController();
@@ -24,11 +22,13 @@ export async function apiGet<T>(
   try {
     const token = await secureTokenStorage.getAccessToken();
     const response = await fetch(`${DEFAULT_API_BASE_URL}${path}`, {
-      method: 'GET',
+      method,
       headers: {
         Accept: 'application/json',
+        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: controller.signal,
     });
 
@@ -50,4 +50,20 @@ export async function apiGet<T>(
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * Network-resilient REST helpers designed for variable mobile network speeds
+ * and intermittent connectivity.
+ */
+export function apiGet<T>(path: string, timeoutMs = 8000): Promise<ApiResult<T>> {
+  return apiRequest<T>('GET', path, undefined, timeoutMs);
+}
+
+export function apiPost<T>(
+  path: string,
+  body: unknown,
+  timeoutMs = 8000,
+): Promise<ApiResult<T>> {
+  return apiRequest<T>('POST', path, body, timeoutMs);
 }
