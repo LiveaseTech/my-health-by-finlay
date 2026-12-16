@@ -119,6 +119,15 @@ export const PLATFORM_ROLES_REGISTRY: RoleDefinition[] = [
       'Restricted strictly to assigned and patient-consented clinical profiles.',
   },
   {
+    role: PlatformRole.CLINICAL_ASSISTANT,
+    group: 'HEALTHCARE_PARTNER',
+    title: 'Doctor Assistant / Nurse Coordinator',
+    responsibilities:
+      'Follows up on active prescription courses, collects patient recovery feedback, and schedules clinician re-reviews.',
+    dataAccessPolicy:
+      'Restricted strictly to assigned clinic workspace follow-up queues.',
+  },
+  {
     role: PlatformRole.HOSPITAL_ADMIN,
     group: 'HEALTHCARE_PARTNER',
     title: 'Clinic / Hospital Admin',
@@ -144,6 +153,15 @@ export const PLATFORM_ROLES_REGISTRY: RoleDefinition[] = [
       'Operates ambulances, wheelchair cars, and care escorts; accepts dispatches and updates trip tracking.',
     dataAccessPolicy:
       'Scoped to active dispatch pickup/destination and mobility assistance notes.',
+  },
+  {
+    role: PlatformRole.WELLNESS_PROVIDER,
+    group: 'HEALTHCARE_PARTNER',
+    title: 'Wellness, Psychologist & Alternative Clinic',
+    responsibilities:
+      'Manages mental wellness, yoga/gym, physiotherapy, and alternative referrals with safe medical escalation.',
+    dataAccessPolicy:
+      'Scoped to referred wellness sessions without unconsented acute records.',
   },
   {
     role: PlatformRole.PATIENT,

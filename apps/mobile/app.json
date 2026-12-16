@@ -20,19 +20,34 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.finlay.myhealth"
+      "bundleIdentifier": "com.finlay.myhealth",
+      "usesAppleSignIn": true,
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "My Health by Finlay uses Face ID so you can sign in fast and protect your private health records without passwords."
+      }
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#FFFFFF"
       },
-      "package": "com.finlay.myhealth"
+      "package": "com.finlay.myhealth",
+      "permissions": [
+        "USE_BIOMETRIC",
+        "USE_FINGERPRINT"
+      ]
     },
     "plugins": [
       "expo-router",
       "expo-font",
       "expo-secure-store",
+      "expo-apple-authentication",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow My Health by Finlay to use Face ID for fast passwordless sign-in and caregiver confirmation."
+        }
+      ],
       [
         "expo-build-properties",
         {

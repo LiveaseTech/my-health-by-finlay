@@ -16,6 +16,7 @@ build/
 .env
 .env.*
 !.env.example
+!.env.local.example
 .env.local
 .env.development.local
 .env.test.local
@@ -38,3 +39,23 @@ Thumbs.db
 
 # Prisma generated client
 apps/api/prisma/generated/
+
+# Local cross-portal dev preview sync store
+.local-care-sync.json
+apps/web/.local-care-sync.json
+
+# Multi-portal Next.js local distDirs
+apps/web/.next-patient/
+apps/web/.next-clinician/
+apps/web/.next-pharmacy/
+apps/web/.next-mobility/
+apps/web/.next-owner/
+
+# Local SQLite/SQL databases, keys, service accounts & private uploads
+*.db
+*.sqlite
+*.sqlite3
+*.pem
+*serviceAccount*.json
+uploads/
+private-uploads/

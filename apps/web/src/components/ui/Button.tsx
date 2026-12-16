@@ -1,6 +1,14 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
-export type ButtonVariant = 'primary' | 'cyan' | 'green' | 'amber' | 'outline' | 'ghost';
+export type ButtonVariant =
+  | 'primary'
+  | 'cyan'
+  | 'green'
+  | 'amber'
+  | 'coral'
+  | 'indigo'
+  | 'outline'
+  | 'ghost';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -15,7 +23,9 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
     'bg-brand-deep-blue text-white hover:bg-brand-deep-blue-light shadow-brand-card',
   cyan: 'bg-brand-cyan text-white hover:bg-brand-cyan-light shadow-brand-card',
   green: 'bg-brand-green text-white hover:bg-brand-green-dark shadow-brand-card',
-  amber: 'bg-brand-amber text-brand-deep-blue hover:bg-brand-amber-dark shadow-brand-card',
+  amber: 'bg-brand-amber text-white hover:bg-brand-amber-dark shadow-brand-card',
+  coral: 'bg-brand-coral text-white hover:bg-brand-coral-dark shadow-brand-card',
+  indigo: 'bg-brand-indigo text-white hover:opacity-95 shadow-brand-card',
   outline:
     'border-2 border-brand-deep-blue bg-white text-brand-deep-blue hover:bg-brand-light-blue',
   ghost: 'bg-transparent text-brand-deep-blue hover:bg-brand-light-blue',

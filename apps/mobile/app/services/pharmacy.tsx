@@ -1,4 +1,5 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useRouter, type Href } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -6,13 +7,14 @@ import { Badge } from '../../src/components/Badge';
 import { Button } from '../../src/components/Button';
 import { Card } from '../../src/components/Card';
 import { ScreenHeader } from '../../src/components/ScreenHeader';
+import { StepGuideBanner } from '../../src/components/StepGuideBanner';
 import { useCareState } from '../../src/context/CareStateContext';
 import { PHARMACY_ITEMS_PREVIEW } from '../../src/data/servicesCatalog';
-import { apiPost } from '../../src/services/apiClient';
 import { serviceScreenStyles as s } from '../../src/theme/serviceScreenStyles';
 import { mobileTheme } from '../../src/theme/theme';
 
 export default function PharmacyRefillScreen() {
+  const router = useRouter();
   const {
     countryCode,
     assignedFamilyDoctor,
@@ -45,11 +47,6 @@ export default function PharmacyRefillScreen() {
 
   function handleApproveRefill() {
     approveRefill();
-    void apiPost('/care-network/pharmacy/refills/approve', {
-      medicationLabel: 'Daily Maintenance Prescription (30d)',
-      approvedByRole: 'PATIENT',
-      assignedFamilyDoctor: assignedFamilyDoctor ?? undefined,
-    });
   }
 
   return (
@@ -62,6 +59,21 @@ export default function PharmacyRefillScreen() {
       />
 
       <ScrollView contentContainerStyle={s.content}>
+        <StepGuideBanner
+          heading="How to refill your medicine (3 easy steps)"
+          currentStep={refillApproved ? 3 : 2}
+          steps={[
+            { title: 'Check Medicine' },
+            { title: 'Approve Refill' },
+            { title: 'Done & Next Step' },
+          ]}
+          whatToDoNow={
+            refillApproved
+              ? 'Your refill approval is saved and your doctor notice is ready. You can check your Family Doctor or go back home below.'
+              : 'Tap the green "Approve Refill & Notify Doctor" button below to confirm your next supply.'
+          }
+        />
+
         {/* Smart Refill Reminder + Simultaneous Doctor Notification */}
         <Card surface="lightBlue" style={s.cardGap}>
           <View style={s.rowBetween}>
@@ -83,13 +95,24 @@ export default function PharmacyRefillScreen() {
           </Text>
           {refillApproved ? (
             <>
+              <Text style={s.itemTitle}>Done! Here is what happens next</Text>
               <Text style={s.bodyText}>
-                • Status: Pharmacy dispatch queued (checkout gateway connects in Phase 5).{'\n'}
-                • Doctor Alert:{' '}
+                • Refill status: Saved for partner pharmacy pickup or delivery (online card payments are turned off during free launch).{'\n'}
+                • Doctor notice:{' '}
                 {assignedFamilyDoctor
-                  ? `Simultaneous refill alert sent to ${assignedFamilyDoctor}.`
-                  : 'Will alert prescribing / assigned Family Doctor once assigned.'}
+                  ? `Refill alert prepared for ${assignedFamilyDoctor}.`
+                  : 'No Family Doctor assigned yet. Tap "Open Family Doctor" below if you want one linked.'}
               </Text>
+              <Button
+                label="Open Family Doctor"
+                variant="primary"
+                onPress={() => router.push('/services/family-doctor' as Href)}
+              />
+              <Button
+                label="Back to Home"
+                variant="outline"
+                onPress={() => router.replace('/(tabs)/home' as Href)}
+              />
               <Button
                 label="Reset Refill Preview"
                 variant="outline"
@@ -142,9 +165,14 @@ export default function PharmacyRefillScreen() {
           <Text style={s.sectionHeading}>Delivery Order Summary</Text>
           <Text style={s.bodyText}>Selected items: {cartIds.length}</Text>
           <Text style={s.mutedText}>
-            Online card/wallet payment for physical pharmacy orders &amp; delivery
-            activates after partner onboarding in Phase 5.
+            Online card and wallet checkout is turned off during free launch so
+            patients are never charged unexpectedly.
           </Text>
+          {orderPreviewSubmitted ? (
+            <Text style={s.bodyText}>
+              Done! Your draft bag ({cartIds.length} item(s)) is saved for review.
+            </Text>
+          ) : null}
           <Button
             label={
               orderPreviewSubmitted
@@ -154,6 +182,11 @@ export default function PharmacyRefillScreen() {
             variant="primary"
             disabled={cartIds.length === 0}
             onPress={() => setOrderPreviewSubmitted(true)}
+          />
+          <Button
+            label="Back to Home"
+            variant="outline"
+            onPress={() => router.replace('/(tabs)/home' as Href)}
           />
         </Card>
       </ScrollView>

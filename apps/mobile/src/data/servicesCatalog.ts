@@ -21,7 +21,7 @@ export const MOBILE_QUICK_PILLARS: QuickCarePillar[] = [
     subtitle: 'Official verified local plans, alerts & Join/Apply',
     badgeText: 'Auto-Verified',
     iconName: 'shield-account',
-    accentColor: '#39D353',
+    accentColor: '#10B981',
   },
   {
     id: 'pharmacy',
@@ -30,7 +30,7 @@ export const MOBILE_QUICK_PILLARS: QuickCarePillar[] = [
     subtitle: 'Search pharmacies, order online & approve refills',
     badgeText: 'Rx + Doctor Alert',
     iconName: 'pill',
-    accentColor: '#00B8E6',
+    accentColor: '#00A8E8',
   },
   {
     id: 'family-doctor',
@@ -39,7 +39,7 @@ export const MOBILE_QUICK_PILLARS: QuickCarePillar[] = [
     subtitle: 'Assign your primary doctor for emergency support',
     badgeText: 'Emergency Link',
     iconName: 'doctor',
-    accentColor: '#073B8C',
+    accentColor: '#0D47A1',
   },
   {
     id: 'mobility',
@@ -48,7 +48,7 @@ export const MOBILE_QUICK_PILLARS: QuickCarePillar[] = [
     subtitle: 'Ambulance, wheelchair cars & care escorts',
     badgeText: 'Dispatch Partners',
     iconName: 'ambulance',
-    accentColor: '#FFB800',
+    accentColor: '#F5654A',
   },
 ];
 
