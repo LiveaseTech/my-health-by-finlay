@@ -59,7 +59,7 @@ export class AuditService {
     );
 
     if (this.prisma && process.env.DATABASE_URL) {
-      void this.prisma.auditLog
+      void this.prisma.auditRecord
         .create({
           data: {
             actorUserId: entry.actorUserId,
@@ -83,7 +83,7 @@ export class AuditService {
     const boundedLimit = Math.min(Math.max(limit, 1), MAX_RECENT_LOGS);
     if (this.prisma && process.env.DATABASE_URL) {
       try {
-        const rows = await this.prisma.auditLog.findMany({
+        const rows = await this.prisma.auditRecord.findMany({
           orderBy: { createdAt: 'desc' },
           take: boundedLimit,
         });

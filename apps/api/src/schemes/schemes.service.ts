@@ -202,7 +202,7 @@ export class SchemesService {
     const normalized = countryCode?.trim().toUpperCase();
     if (this.prisma && process.env.DATABASE_URL) {
       try {
-        const dbRows = await this.prisma.governmentWelfareScheme.findMany({
+        const dbRows = await this.prisma.governmentScheme.findMany({
           where: {
             reviewStatus: SchemeReviewStatus.VERIFIED_OFFICIAL,
             ...(normalized ? { countryCode: normalized } : {}),
