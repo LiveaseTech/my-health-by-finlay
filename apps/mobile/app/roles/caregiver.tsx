@@ -21,7 +21,7 @@ export default function MobileCaregiverRoleScreen() {
     mobilePrescriptions,
     advanceMobilePrescription,
     triggerMobileSosDispatch,
-    sosSentAt,
+    manualSosDemoState,
   } = useCareState();
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [confirmedMethod, setConfirmedMethod] = useState<string | null>(null);
@@ -48,7 +48,7 @@ export default function MobileCaregiverRoleScreen() {
     <SafeAreaView style={s.safeArea} edges={['top']}>
       <ScreenHeader
         title="Caregiver Multi-Patient Hub"
-        subtitle="Lock patient identity, confirm consent, or trigger Silent SOS"
+        subtitle="Switch patient safely, confirm consent, or use manual SOS demo"
         badgeLabel="Family Caregiver"
         badgeTone="blue"
       />
@@ -57,11 +57,11 @@ export default function MobileCaregiverRoleScreen() {
           heading="Caregiver Hub (3 easy steps)"
           currentStep={confirmedMethod ? 2 : 1}
           steps={[
-            { title: 'Lock Patient' },
+            { title: 'Select Patient' },
             { title: 'Face / Finger / OTP' },
-            { title: 'Refill or SOS' },
+            { title: 'Refill or Manual SOS' },
           ]}
-          whatToDoNow="Tap the family member you are helping, confirm their consent, or tap Silent SOS if unresponsive."
+          whatToDoNow="Tap the family member you are helping, confirm their consent, or use manual emergency tools below."
         />
 
         <Card surface="white" style={styles.card}>
@@ -82,7 +82,7 @@ export default function MobileCaregiverRoleScreen() {
                     {p.name}
                   </Text>
                   <Text style={[styles.subText, active ? styles.pillTextActive : null]}>
-                    {p.gapDays >= 7 ? '7-Day Relative Alert Active' : 'Logged Today'}
+                    {p.gapDays >= 7 ? 'No log for 7+ days (check in manually)' : 'Logged Today'}
                   </Text>
                 </Pressable>
               );
@@ -147,19 +147,46 @@ export default function MobileCaregiverRoleScreen() {
         </Card>
 
         <Card surface="white" style={styles.card}>
-          <Text style={styles.heading}>Unresponsive Patient Safety</Text>
+          <Text style={styles.heading}>Manual Emergency Request (Local Demo)</Text>
           <Button
             label={
-              sosSentAt
-                ? `Silent SOS Active (${sosSentAt}) — Relatives, Doctor & Mobility`
-                : 'Send Silent Emergency SOS'
+              manualSosDemoState
+                ? `Manual SOS Demo Active (${manualSosDemoState.initiatedAt}) — Session Only`
+                : 'Trigger Manual SOS Demo (Session Only)'
             }
             variant="amber"
             onPress={() => {
               triggerMobileSosDispatch(patient.name);
-              setNotice(`Silent SOS dispatched to Mobility, Doctor & emergency contacts for ${patient.name}.`);
+              setNotice(
+                `Manual SOS demonstration triggered for ${patient.name} (in-memory only — not persisted locally). Not sent externally in this local preview.`,
+              );
             }}
           />
+          <View style={styles.row}>
+            <View style={[styles.stateChip, manualSosDemoState ? styles.stateChipOk : null]}>
+              <Text style={styles.stateChipText}>1. Initiated</Text>
+            </View>
+            <View style={[styles.stateChip, manualSosDemoState ? styles.stateChipDemo : null]}>
+              <Text style={styles.stateChipText}>2. Demo Only (Not Saved)</Text>
+            </View>
+            <View style={[styles.stateChip, styles.stateChipWarn]}>
+              <Text style={styles.stateChipText}>3. Not Sent</Text>
+            </View>
+            <View style={styles.stateChip}>
+              <Text style={styles.stateChipText}>4. Unverified</Text>
+            </View>
+            <View style={[styles.stateChip, styles.stateChipCall]}>
+              <Text style={styles.stateChipText}>5. Call EMS</Text>
+            </View>
+          </View>
+          <Text style={s.mutedText}>
+            Not sent externally in this local preview. Notification delivery is unverified until connected to an external provider.
+          </Text>
+          <View style={styles.disclaimerBox}>
+            <Text style={styles.disclaimerText}>
+              This app does not dispatch an ambulance. Contact local emergency services directly.
+            </Text>
+          </View>
         </Card>
       </ScrollView>
     </SafeAreaView>
@@ -194,4 +221,26 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#C9DDF7',
   },
+  stateChip: {
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#C9DDF7',
+    backgroundColor: '#FAFCFF',
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+  },
+  stateChipOk: { backgroundColor: '#ECFDF3', borderColor: '#86EFAC' },
+  stateChipDemo: { backgroundColor: '#E0F7FE', borderColor: '#7DD3FC' },
+  stateChipWarn: { backgroundColor: '#FFF8E6', borderColor: '#FCD34D' },
+  stateChipCall: { backgroundColor: '#FEF2F2', borderColor: '#FCA5A5' },
+  stateChipText: { fontSize: 10, fontWeight: '700', color: '#073B8C' },
+  disclaimerBox: {
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: '#F87171',
+    backgroundColor: '#FEF2F2',
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  disclaimerText: { fontSize: 11, fontWeight: '700', color: '#991B1B' },
 });

@@ -15,21 +15,27 @@ export default function MobileMobilityRoleScreen() {
   return (
     <SafeAreaView style={s.safeArea} edges={['top']}>
       <ScreenHeader
-        title="Mobility & SOS Dispatch"
-        subtitle="Silent SOS ambulances, wheelchair cars & care escorts"
-        badgeLabel="SOS & Fleet"
-        badgeTone="amber"
+        title="Mobility Partner Queue"
+        subtitle="Scheduled medical rides, wheelchair cars & care escorts"
+        badgeLabel="Partner Demo"
+        badgeTone="cyan"
       />
       <ScrollView contentContainerStyle={s.content}>
+        <Card surface="white" style={styles.disclaimerCard}>
+          <Text style={styles.disclaimerText}>
+            This app does not dispatch an ambulance. Contact local emergency services directly.
+          </Text>
+        </Card>
+
         <StepGuideBanner
-          heading="Mobility Dispatch (3 easy steps)"
+          heading="Partner Queue (3 easy steps)"
           currentStep={1}
           steps={[
-            { title: 'Check Silent SOS' },
-            { title: 'Dispatch Unit' },
+            { title: 'Review Queue' },
+            { title: 'Go En Route' },
             { title: 'Mark Arrived' },
           ]}
-          whatToDoNow="Respond to urgent Silent SOS alerts first, then advance scheduled wheelchair rides."
+          whatToDoNow="Review scheduled partner transport demo requests below and update ride status."
         />
 
         {mobileMobilityJobs.map((job) => (
@@ -48,8 +54,12 @@ export default function MobileMobilityRoleScreen() {
             </Text>
             {job.status === 'SOS_ALERT' || job.status === 'REQUESTED' ? (
               <Button
-                label={job.priority === 'EMERGENCY_SOS' ? 'Dispatch Ambulance Now' : 'Accept & Go En Route'}
-                variant={job.priority === 'EMERGENCY_SOS' ? 'amber' : 'primary'}
+                label={
+                  job.priority === 'EMERGENCY_SOS'
+                    ? 'Accept Scheduled Transport (Demo)'
+                    : 'Accept & Go En Route (Demo)'
+                }
+                variant="primary"
                 onPress={() => advanceMobileMobilityJob(job.id, 'EN_ROUTE')}
               />
             ) : job.status === 'EN_ROUTE' ? (
@@ -76,6 +86,15 @@ export default function MobileMobilityRoleScreen() {
 
 const styles = StyleSheet.create({
   card: { gap: 8 },
+  disclaimerCard: {
+    borderColor: '#FCA5A5',
+    backgroundColor: '#FEF2F2',
+  },
+  disclaimerText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#991B1B',
+  },
   heading: { fontSize: 15, fontWeight: '700', color: '#0D47A1', flex: 1 },
   doneText: { fontSize: 12, fontWeight: '700', color: '#047857' },
 });
