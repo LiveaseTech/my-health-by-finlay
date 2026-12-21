@@ -51,12 +51,21 @@ export default function MobilityVendorsScreen() {
     <SafeAreaView style={s.safeArea} edges={['top']}>
       <ScreenHeader
         title="Mobility & Helpful Hands"
-        subtitle={`Book verified ambulance, wheelchair medical cars, or helpful-hands care escorts in ${countryCode}.`}
-        badgeLabel="Partner Network"
-        badgeTone="amber"
+        subtitle={`Preview scheduled medical transport, wheelchair cars, or helpful-hands care escorts in ${countryCode}.`}
+        badgeLabel="Partner Demo"
+        badgeTone="cyan"
       />
 
       <ScrollView contentContainerStyle={s.content}>
+        <Card
+          surface="white"
+          style={{ ...s.cardGap, borderColor: '#FCA5A5', backgroundColor: '#FEF2F2' }}
+        >
+          <Text style={[s.bodyText, { color: '#991B1B', fontWeight: '700' }]}>
+            This app does not dispatch an ambulance. Contact local emergency services directly.
+          </Text>
+        </Card>
+
         <StepGuideBanner
           heading="How to request a ride or care escort (3 easy steps)"
           currentStep={requestLogged ? 3 : pickupAddress.trim() ? 2 : 1}
@@ -68,7 +77,7 @@ export default function MobilityVendorsScreen() {
           whatToDoNow={
             requestLogged
               ? 'Your transport preview is logged. Check the summary card below or return home.'
-              : 'Pick Ambulance, Wheelchair Car, or Helpful-Hands below, enter pickup and destination, then tap Preview Mobility Request.'
+              : 'Pick a scheduled transport or care escort option below, enter pickup and destination, then tap Preview Mobility Request.'
           }
         />
 
@@ -131,8 +140,8 @@ export default function MobilityVendorsScreen() {
           />
           <Text style={s.mutedText}>
             {assignedFamilyDoctor
-              ? `Active dispatch updates can notify ${assignedFamilyDoctor}.`
-              : 'Optional: Assign a Family Doctor so urgent trips alert your doctor automatically.'}
+              ? `Family Doctor reference: ${assignedFamilyDoctor} (for your own manual follow-up). Not sent externally in this local preview.`
+              : 'Optional: Link a Family Doctor reference for your own manual follow-up. Not sent externally in this local preview.'}
           </Text>
           <Button
             label={

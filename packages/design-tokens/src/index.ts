@@ -4,15 +4,15 @@
  */
 
 export const brandColors = {
-  // Multi-color energetic healthcare palette harmonized with My Health by Finlay
-  deepBlue: '#0D47A1',
+  // Multi-color energetic healthcare palette aligned with My Health by Finlay brand guide
+  deepBlue: '#073B8C',
   deepBlueDark: '#093170',
   deepBlueLight: '#1976D2',
-  electricCyan: '#00A8E8',
+  electricCyan: '#00B8E6',
   electricCyanLight: '#38BDF8',
-  vibrantGreen: '#10B981',
+  vibrantGreen: '#39D353',
   vibrantGreenDark: '#059669',
-  brightAmber: '#F59E0B',
+  brightAmber: '#FFB800',
   brightAmberDark: '#D97706',
   teal: '#049493',
   coral: '#F5654A',

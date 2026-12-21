@@ -7,19 +7,20 @@
     "apps/mobile",
     "apps/api",
     "apps/web",
-    "packages/design-tokens"
+    "packages/design-tokens",
+    "packages/shared-domain"
   ],
   "scripts": {
     "dev:mobile": "npm run start --workspace=apps/mobile",
     "dev:api": "npm run start:dev --workspace=apps/api",
     "dev:web": "npm run dev --workspace=apps/web",
     "dev:portals": "node scripts/start-portals.mjs",
-    "build": "npm run build --workspace=packages/design-tokens && npm run build --workspace=apps/api && npm run build --workspace=apps/web",
+    "build": "npm run build --workspace=packages/design-tokens && npm run build --workspace=packages/shared-domain && npm run build --workspace=apps/api && npm run build --workspace=apps/web",
     "build:api": "npm run build --workspace=apps/api",
     "build:web": "npm run build --workspace=apps/web",
     "export:mobile": "npm run export --workspace=apps/mobile",
     "lint": "npm run lint --workspace=apps/mobile && npm run lint --workspace=apps/api && npm run lint --workspace=apps/web",
-    "typecheck": "npm run typecheck --workspace=packages/design-tokens && npm run typecheck --workspace=apps/mobile && npm run typecheck --workspace=apps/api && npm run typecheck --workspace=apps/web"
+    "typecheck": "npm run typecheck --workspace=packages/design-tokens && npm run typecheck --workspace=packages/shared-domain && npm run typecheck --workspace=apps/mobile && npm run typecheck --workspace=apps/api && npm run typecheck --workspace=apps/web"
   },
   "overrides": {
     "expo": "52.0.49",

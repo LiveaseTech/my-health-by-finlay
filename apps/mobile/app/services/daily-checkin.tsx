@@ -124,7 +124,7 @@ export default function MobileDailyCheckInScreen() {
   const [responder, setResponder] = useState<'Patient' | 'Caregiver'>('Patient');
   const [caregiverConfirmedBy, setCaregiverConfirmedBy] = useState<'OTP' | 'Fingerprint' | 'Face ID' | null>(null);
   const [caregiverAuthNotice, setCaregiverAuthNotice] = useState<string | null>(null);
-  const [silentSosSentAt, setSilentSosSentAt] = useState<string | null>(null);
+  const [manualSosDemoAt, setManualSosDemoAt] = useState<string | null>(null);
   const [voluntaryPaused, setVoluntaryPaused] = useState<boolean>(false);
   const [familyAcked, setFamilyAcked] = useState<boolean>(false);
 
@@ -209,7 +209,7 @@ export default function MobileDailyCheckInScreen() {
 
   const demoPatients = [
     { name: 'Aarav Menon', id: 'FIN-PT-1042', contacts: 'Lakshmi (Spouse), Raghavan (Parent), Dr. Priya' },
-    { name: 'Meera Menon', id: 'FIN-PT-2089', contacts: 'Aarav (Child), Kavya (Sibling), Mobility Dispatch' },
+    { name: 'Meera Menon', id: 'FIN-PT-2089', contacts: 'Aarav (Child), Kavya (Sibling), Dr. Priya' },
   ];
   const currentPatient = demoPatients[activePatientIdx];
 
@@ -252,7 +252,7 @@ export default function MobileDailyCheckInScreen() {
       />
 
       <ScrollView contentContainerStyle={s.content}>
-        {/* Registered Patient Identity, Caregiver Consent & Silent Unresponsive Emergency */}
+        {/* Registered Patient Identity, Caregiver Consent & Manual Emergency Demo */}
         <Card surface="lightBlue" style={s.cardGap}>
           <View style={s.rowBetween}>
             <Text style={s.sectionHeading}>
@@ -294,7 +294,7 @@ export default function MobileDailyCheckInScreen() {
               <Text style={s.mutedText}>
                 {caregiverConfirmedBy
                   ? `Confirmed via ${caregiverConfirmedBy}`
-                  : 'Patient confirmation required (or tap Silent Emergency if unconscious):'}
+                  : 'Confirm patient consent via OTP, Fingerprint, or Face ID before logging:'}
               </Text>
               <View style={localStyles.grid}>
                 {(['OTP', 'Fingerprint', 'Face ID'] as const).map((m) => (
@@ -337,13 +337,44 @@ export default function MobileDailyCheckInScreen() {
           ) : null}
           <Button
             label={
-              silentSosSentAt
-                ? `Silent SOS Sent (${silentSosSentAt}) — Relatives, Doctor & Mobility`
-                : 'Unresponsive Emergency (Silent Alert)'
+              manualSosDemoAt
+                ? `Manual SOS Demo Active (${manualSosDemoAt}) — Session Only`
+                : 'Trigger Manual SOS Demo (Session Only)'
             }
             variant="amber"
-            onPress={() => setSilentSosSentAt(new Date().toLocaleTimeString())}
+            onPress={() => setManualSosDemoAt(new Date().toLocaleTimeString())}
           />
+          <View style={localStyles.sosStateRow}>
+            <View style={[localStyles.sosStatePill, manualSosDemoAt ? localStyles.sosPillOk : null]}>
+              <Text style={localStyles.sosStateText}>1. Initiated</Text>
+            </View>
+            <View style={[localStyles.sosStatePill, manualSosDemoAt ? localStyles.sosPillDemo : null]}>
+              <Text style={localStyles.sosStateText}>2. Demo Only (Not Saved)</Text>
+            </View>
+            <View style={[localStyles.sosStatePill, localStyles.sosPillWarn]}>
+              <Text style={localStyles.sosStateText}>3. Not Sent</Text>
+            </View>
+            <View style={localStyles.sosStatePill}>
+              <Text style={localStyles.sosStateText}>4. Unverified</Text>
+            </View>
+            <View style={[localStyles.sosStatePill, localStyles.sosPillCall]}>
+              <Text style={localStyles.sosStateText}>5. Call EMS</Text>
+            </View>
+          </View>
+          {manualSosDemoAt ? (
+            <Text style={s.mutedText}>
+              Manual SOS demonstration triggered ({manualSosDemoAt}) in memory only — not persisted locally. Not sent externally in this local preview.
+            </Text>
+          ) : (
+            <Text style={s.mutedText}>
+              Not sent externally in this local preview. Manual SOS requests only run after you actively tap and confirm.
+            </Text>
+          )}
+          <View style={localStyles.sosDisclaimerBox}>
+            <Text style={localStyles.sosDisclaimerText}>
+              This app does not dispatch an ambulance. Contact local emergency services directly.
+            </Text>
+          </View>
           <Text style={s.mutedText}>
             Emergency Contacts: {currentPatient.contacts}
             {extraContacts.length > 0 ? `, ${extraContacts.join(', ')}` : ''}
@@ -910,5 +941,52 @@ const localStyles = StyleSheet.create({
     borderColor: '#C9DDF7',
     padding: 10,
     gap: 6,
+  },
+  sosStateRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  sosStatePill: {
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#C9DDF7',
+    backgroundColor: '#FAFCFF',
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+  },
+  sosPillOk: {
+    backgroundColor: '#ECFDF3',
+    borderColor: '#86EFAC',
+  },
+  sosPillDemo: {
+    backgroundColor: '#E0F7FE',
+    borderColor: '#7DD3FC',
+  },
+  sosPillWarn: {
+    backgroundColor: '#FFF8E6',
+    borderColor: '#FCD34D',
+  },
+  sosPillCall: {
+    backgroundColor: '#FEF2F2',
+    borderColor: '#FCA5A5',
+  },
+  sosStateText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#073B8C',
+  },
+  sosDisclaimerBox: {
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: '#F87171',
+    backgroundColor: '#FEF2F2',
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  sosDisclaimerText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#991B1B',
   },
 });

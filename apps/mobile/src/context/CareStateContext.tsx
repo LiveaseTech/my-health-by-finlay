@@ -41,6 +41,20 @@ export interface MobileWellnessReferralItem {
   status: 'REFERRED' | 'SCHEDULED' | 'COMPLETED' | 'ESCALATED_TO_DOCTOR';
 }
 
+/**
+ * Tracks in-memory session-only SOS demonstration triggers separately from
+ * scheduled mobility transport jobs. Never represents persisted or externally
+ * delivered alerts.
+ */
+export interface ManualSosDemoState {
+  initiatedAt: string;
+  patientName: string | null;
+  persistenceMode: 'IN_MEMORY_SESSION_DEMO';
+  persistedLocally: false;
+  externalNotificationSent: false;
+  deliveryVerified: false;
+}
+
 const ACTIVE_ROLE_KEY = 'finlay_mobile_active_role_v1';
 
 export interface FamilyMemberDraft {
@@ -72,6 +86,7 @@ interface CareStateContextValue {
   approveRefill: () => void;
   resetRefillPreview: () => void;
   sosSentAt: string | null;
+  manualSosDemoState: ManualSosDemoState | null;
   triggerEmergencySos: () => void;
   schemeAlertsEnabled: boolean;
   setSchemeAlertsEnabled: (enabled: boolean) => void;
@@ -117,6 +132,7 @@ export function CareStateProvider({ children }: { children: ReactNode }) {
   const [stagedUploads, setStagedUploads] = useState<StagedHealthUpload[]>([]);
   const [refillApproved, setRefillApproved] = useState<boolean>(false);
   const [sosSentAt, setSosSentAt] = useState<string | null>(null);
+  const [manualSosDemoState, setManualSosDemoState] = useState<ManualSosDemoState | null>(null);
   const [schemeAlertsEnabled, setSchemeAlertsEnabled] = useState<boolean>(true);
   const [biometricLockEnabled, setBiometricLockEnabled] = useState<boolean>(false);
   const [signedInProviderLabel, setSignedInProviderLabel] = useState<string | null>(null);
@@ -201,18 +217,21 @@ export function CareStateProvider({ children }: { children: ReactNode }) {
     );
   }
 
-  function triggerMobileSosDispatch(patientName: string) {
-    const sosJob: MobileMobilityJob = {
-      id: `mmob-sos-${Date.now()}`,
+  function recordManualSosDemo(patientName: string | null) {
+    const initiatedAt = new Date().toLocaleTimeString();
+    setSosSentAt(initiatedAt);
+    setManualSosDemoState({
+      initiatedAt,
       patientName,
-      serviceType: 'AMBULANCE',
-      priority: 'EMERGENCY_SOS',
-      pickupSummary: 'Silent SOS Patient Location',
-      destinationSummary: 'Nearest Emergency Hospital',
-      status: 'SOS_ALERT',
-    };
-    setMobileMobilityJobs((prev) => [sosJob, ...prev]);
-    setSosSentAt(new Date().toLocaleTimeString());
+      persistenceMode: 'IN_MEMORY_SESSION_DEMO',
+      persistedLocally: false,
+      externalNotificationSent: false,
+      deliveryVerified: false,
+    });
+  }
+
+  function triggerMobileSosDispatch(patientName: string) {
+    recordManualSosDemo(patientName);
   }
 
   function advanceMobileMobilityJob(
@@ -272,7 +291,8 @@ export function CareStateProvider({ children }: { children: ReactNode }) {
         approveRefill: () => setRefillApproved(true),
         resetRefillPreview: () => setRefillApproved(false),
         sosSentAt,
-        triggerEmergencySos: () => setSosSentAt(new Date().toLocaleTimeString()),
+        manualSosDemoState,
+        triggerEmergencySos: () => recordManualSosDemo(null),
         schemeAlertsEnabled,
         setSchemeAlertsEnabled,
         biometricLockEnabled,

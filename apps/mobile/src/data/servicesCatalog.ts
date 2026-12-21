@@ -35,9 +35,9 @@ export const MOBILE_QUICK_PILLARS: QuickCarePillar[] = [
   {
     id: 'family-doctor',
     route: '/services/family-doctor',
-    title: 'Family Doctor & SOS',
-    subtitle: 'Assign your primary doctor for emergency support',
-    badgeText: 'Emergency Link',
+    title: 'Family Doctor & Emergency Guide',
+    subtitle: 'Link your primary doctor & view manual emergency tools + local EMS numbers',
+    badgeText: 'Manual Guide',
     iconName: 'doctor',
     accentColor: '#0D47A1',
   },
@@ -45,8 +45,8 @@ export const MOBILE_QUICK_PILLARS: QuickCarePillar[] = [
     id: 'mobility',
     route: '/services/mobility',
     title: 'Mobility & Helpful Hands',
-    subtitle: 'Ambulance, wheelchair cars & care escorts',
-    badgeText: 'Dispatch Partners',
+    subtitle: 'Scheduled medical transport, wheelchair cars & care escorts',
+    badgeText: 'Partner Network',
     iconName: 'ambulance',
     accentColor: '#F5654A',
   },
@@ -240,9 +240,9 @@ export interface MobilityOption {
 export const MOBILITY_OPTIONS: MobilityOption[] = [
   {
     id: 'ambulance',
-    title: 'Emergency / Medical Ambulance',
-    subtitle: 'Licensed EMS transport with live hospital & Family Doctor dispatch link',
-    badge: 'Urgent Dispatch',
+    title: 'Scheduled Medical Transport',
+    subtitle: 'Pre-booked non-emergency partner medical vehicle coordination. This app does not dispatch an ambulance. Contact local emergency services directly.',
+    badge: 'Partner Preview',
     icon: 'ambulance',
   },
   {

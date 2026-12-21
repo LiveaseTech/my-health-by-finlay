@@ -98,6 +98,7 @@ export default function FamilyDoctorSosScreen() {
     assignedFamilyDoctor,
     assignFamilyDoctor,
     sosSentAt,
+    manualSosDemoState,
     triggerEmergencySos,
   } = useCareState();
 
@@ -141,12 +142,12 @@ export default function FamilyDoctorSosScreen() {
           steps={[
             { title: 'Search Nearby' },
             { title: 'Link Doctor' },
-            { title: 'Ready for SOS' },
+            { title: 'Manual SOS Guide' },
           ]}
           whatToDoNow={
             assignedFamilyDoctor
-              ? `${assignedFamilyDoctor} is assigned. Tap Emergency Assistance or search another nearby specialist below.`
-              : 'Search by area or specialty below and tap Assign / Request Visit.'
+              ? `${assignedFamilyDoctor} is assigned. Use Manual SOS Demo below or search another nearby specialist.`
+              : 'Search by area or specialty below and tap Select & Assign.'
           }
         />
 
@@ -257,31 +258,56 @@ export default function FamilyDoctorSosScreen() {
 
         <Card surface="white" style={s.cardGap}>
           <View style={s.rowBetween}>
-            <Badge label="Emergency Assistance" tone="amber" />
-            {sosSentAt ? <Badge label={`Alert Logged ${sosSentAt}`} tone="green" /> : null}
+            <Badge label="Manual SOS Demo" tone="amber" />
+            {manualSosDemoState ? (
+              <Badge label={`Session Only ${manualSosDemoState.initiatedAt}`} tone="cyan" />
+            ) : sosSentAt ? (
+              <Badge label={`Session Only ${sosSentAt}`} tone="cyan" />
+            ) : null}
           </View>
-          <Text style={s.itemTitle}>Urgent Family Doctor &amp; Carer Alert</Text>
+          <Text style={s.itemTitle}>User-Triggered SOS &amp; Direct Call Guide</Text>
           <Text style={s.bodyText}>
-            Notifies your assigned Family Doctor and authorized Family Carers
-            with your active location &amp; allergy summary, and links straight to
-            ambulance dispatch.
+            Demonstrates initiating a manual SOS with your assigned Family Doctor reference.
+            In-memory session only — not persisted locally, not sent externally in this local preview.
           </Text>
+          <View style={localStyles.chipWrap}>
+            <View style={[localStyles.statePill, sosSentAt ? localStyles.stateOk : null]}>
+              <Text style={localStyles.stateText}>1. Initiated</Text>
+            </View>
+            <View style={[localStyles.statePill, sosSentAt ? localStyles.stateDemo : null]}>
+              <Text style={localStyles.stateText}>2. Demo Only (Not Saved)</Text>
+            </View>
+            <View style={[localStyles.statePill, localStyles.stateWarn]}>
+              <Text style={localStyles.stateText}>3. Not Sent</Text>
+            </View>
+            <View style={localStyles.statePill}>
+              <Text style={localStyles.stateText}>4. Unverified</Text>
+            </View>
+            <View style={[localStyles.statePill, localStyles.stateCall]}>
+              <Text style={localStyles.stateText}>5. Call EMS</Text>
+            </View>
+          </View>
           <Button
-            label="Trigger Emergency Assistance Preview"
+            label="Trigger Manual SOS Demo (Session Only)"
             variant="amber"
             onPress={triggerEmergencySos}
           />
           <Button
-            label="Request Ambulance or Accessible Ride"
+            label="Preview Scheduled Ride or Care Escort"
             variant="primary"
             onPress={() => router.push('/services/mobility' as Href)}
           />
           {sosSentAt ? (
             <Text style={s.bodyText}>
-              Done! Your alert preview ({sosSentAt}) is logged so your linked
-              doctor and carers see your urgent request.
+              Manual SOS demonstration triggered ({sosSentAt}) in memory only — not persisted locally.
+              Not sent externally in this local preview.
             </Text>
           ) : null}
+          <View style={localStyles.disclaimerBox}>
+            <Text style={localStyles.disclaimerText}>
+              This app does not dispatch an ambulance. Contact local emergency services directly.
+            </Text>
+          </View>
           <Button
             label="Back to Home"
             variant="outline"
@@ -351,4 +377,26 @@ const localStyles = StyleSheet.create({
     fontWeight: '700',
     color: '#0D47A1',
   },
+  statePill: {
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#C9DDF7',
+    backgroundColor: '#FAFCFF',
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+  },
+  stateOk: { backgroundColor: '#ECFDF3', borderColor: '#86EFAC' },
+  stateDemo: { backgroundColor: '#E0F7FE', borderColor: '#7DD3FC' },
+  stateWarn: { backgroundColor: '#FFF8E6', borderColor: '#FCD34D' },
+  stateCall: { backgroundColor: '#FEF2F2', borderColor: '#FCA5A5' },
+  stateText: { fontSize: 10, fontWeight: '700', color: '#073B8C' },
+  disclaimerBox: {
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: '#F87171',
+    backgroundColor: '#FEF2F2',
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  disclaimerText: { fontSize: 11, fontWeight: '700', color: '#991B1B' },
 });
