@@ -47,9 +47,11 @@ enum PlatformRole {
   APP_ENGINEER
   DEVOPS_SRE
   CLINICIAN
+  CLINICAL_ASSISTANT
   HOSPITAL_ADMIN
   PHARMACY_VENDOR
   MOBILITY_VENDOR
+  WELLNESS_PROVIDER
   PATIENT
   FAMILY_CARER
 }
@@ -249,4 +251,84 @@ model GovernmentWelfareScheme {
   updatedAt          DateTime           @updatedAt
 
   @@index([countryCode, reviewStatus])
+}
+
+model DailyCheckIn {
+  id          String   @id @default(uuid())
+  patientUid  String
+  workspaceId String?
+  windowId    String
+  symptomIds  String[]
+  bodyZones   String[]
+  severity    String
+  foodNotes   String?
+  createdAt   DateTime @default(now())
+
+  @@index([patientUid, createdAt])
+}
+
+model CareAssessmentCase {
+  id           String   @id @default(uuid())
+  patientUid   String
+  clinicianUid String?
+  workspaceId  String
+  problemCount Int      @default(1)
+  status       String   @default("SUBMITTED")
+  summaryJson  Json
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([workspaceId, status])
+}
+
+model PrescriptionOrder {
+  id                  String   @id @default(uuid())
+  patientUid          String
+  prescribedByUid     String
+  pharmacyWorkspaceId String
+  medicineName        String
+  courseDays          Int
+  status              String   @default("PRESCRIBED")
+  allergyConflict     String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@index([pharmacyWorkspaceId, status])
+}
+
+model EmergencyBroadcast {
+  id                  String   @id @default(uuid())
+  patientUid          String
+  mobilityWorkspaceId String
+  clinicianUid        String?
+  contactsSummary     String
+  status              String   @default("SOS_ALERT")
+  createdAt           DateTime @default(now())
+
+  @@index([mobilityWorkspaceId, status])
+}
+
+model AllergyRecord {
+  id           String   @id @default(uuid())
+  patientUid   String
+  kind         String
+  allergenName String
+  reactionNote String
+  stillExposed Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  @@index([patientUid, kind])
+}
+
+model WellnessReferral {
+  id          String   @id @default(uuid())
+  patientUid  String
+  clinicianUid String?
+  workspaceId String
+  category    String
+  status      String   @default("REFERRED")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([workspaceId, status])
 }

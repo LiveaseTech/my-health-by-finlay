@@ -13,21 +13,21 @@ const VARIANT_META: Record<
   { src: string; width: number; height: number; alt: string }
 > = {
   mark: {
-    src: '/brand/logo-mark.svg',
+    src: '/brand/my-health-icon.jpg',
     width: 48,
-    height: 34,
-    alt: 'My Health by Finlay logo mark',
+    height: 48,
+    alt: 'My Health by Finlay emblem',
   },
   horizontal: {
-    src: '/brand/logo-horizontal.svg',
+    src: '/brand/my-health-logo.jpg',
     width: 196,
-    height: 50,
+    height: 68,
     alt: 'My Health by Finlay',
   },
   stacked: {
-    src: '/brand/logo-stacked.svg',
-    width: 160,
-    height: 114,
+    src: '/brand/my-health-logo.jpg',
+    width: 220,
+    height: 76,
     alt: 'My Health by Finlay',
   },
 };
@@ -46,7 +46,7 @@ export function BrandLogo({
       width={meta.width}
       height={meta.height}
       priority={priority}
-      className={`h-auto w-auto select-none ${className}`}
+      className={`h-auto w-auto select-none rounded-lg object-contain ${className}`}
     />
   );
 }

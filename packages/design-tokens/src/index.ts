@@ -1,27 +1,33 @@
 /**
  * My Health by Finlay — Central Design Tokens
- * Source of truth: My Health Brand Identity Board.png
+ * Source of truth: My Health by Finlay Logo Design Concept.docx & My Health.jpg
  */
 
 export const brandColors = {
-  deepBlue: '#073B8C',
-  deepBlueDark: '#052A66',
-  deepBlueLight: '#1352B8',
-  electricCyan: '#00B8E6',
-  electricCyanLight: '#33C9EE',
-  vibrantGreen: '#39D353',
-  vibrantGreenDark: '#26B33E',
-  brightAmber: '#FFB800',
-  brightAmberDark: '#E5A500',
+  // Multi-color energetic healthcare palette harmonized with My Health by Finlay
+  deepBlue: '#0D47A1',
+  deepBlueDark: '#093170',
+  deepBlueLight: '#1976D2',
+  electricCyan: '#00A8E8',
+  electricCyanLight: '#38BDF8',
+  vibrantGreen: '#10B981',
+  vibrantGreenDark: '#059669',
+  brightAmber: '#F59E0B',
+  brightAmberDark: '#D97706',
+  teal: '#049493',
+  coral: '#F5654A',
+  coralDark: '#DC4C32',
+  indigo: '#6366F1',
+  charcoal: '#1F2E32',
   pureWhite: '#FFFFFF',
-  // Light Blue Surfaces (never black as main background)
-  surfaceCanvas: '#F2F8FF',
-  surfaceLightBlue: '#E6F4FE',
-  surfaceCardTint: '#F7FBFF',
-  borderLightBlue: '#CBE6FB',
-  textPrimary: '#073B8C',
-  textBody: '#1E3A5F',
-  textMuted: '#4A6B8C',
+  // Crisp White & Sky-tinted Surfaces
+  surfaceCanvas: '#F4F8FF',
+  surfaceLightBlue: '#E8F3FF',
+  surfaceCardTint: '#FAFCFF',
+  borderLightBlue: '#C9DDF7',
+  textPrimary: '#1F2E32',
+  textBody: '#1F2E32',
+  textMuted: '#4F6368',
 } as const;
 
 export const brandTypography = {
@@ -44,9 +50,9 @@ export const brandRadii = {
 } as const;
 
 export const brandShadows = {
-  card: '0 8px 24px -4px rgba(7, 59, 140, 0.10)',
-  cardHover: '0 14px 32px -6px rgba(7, 59, 140, 0.18)',
-  nav: '0 -4px 20px rgba(7, 59, 140, 0.08)',
+  card: '0 8px 24px -4px rgba(31, 46, 50, 0.08)',
+  cardHover: '0 14px 32px -6px rgba(4, 148, 147, 0.16)',
+  nav: '0 -4px 20px rgba(31, 46, 50, 0.06)',
 } as const;
 
 export const brandIdentity = {

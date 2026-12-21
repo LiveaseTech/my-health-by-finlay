@@ -1,42 +1,59 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import React, { useEffect, useMemo, useState } from 'react';
+import { useRouter, type Href } from 'expo-router';
+import React, { useEffect, useState } from 'react';
 import { Alert, Linking, ScrollView, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Badge } from '../../src/components/Badge';
 import { Button } from '../../src/components/Button';
 import { Card } from '../../src/components/Card';
 import { CountrySelector } from '../../src/components/CountrySelector';
-import { ScreenHeader } from '../../src/components/ScreenHeader';
-import { useCareState } from '../../src/context/CareStateContext';
 import {
-  VERIFIED_GOVERNMENT_SCHEMES,
-  type VerifiedGovScheme,
-} from '../../src/data/servicesCatalog';
-import { apiGet } from '../../src/services/apiClient';
+  ErrorGuidanceModal,
+  type MobileErrorSolution,
+} from '../../src/components/ErrorGuidanceModal';
+import { ScreenHeader } from '../../src/components/ScreenHeader';
+import { StepGuideBanner } from '../../src/components/StepGuideBanner';
+import { useCareState } from '../../src/context/CareStateContext';
+import { type VerifiedGovScheme } from '../../src/data/servicesCatalog';
+import { fetchVerifiedMobileSchemes } from '../../src/services/firestoreMobileService';
 import { requestNotificationPermission } from '../../src/services/notifications';
 import { serviceScreenStyles as s } from '../../src/theme/serviceScreenStyles';
 import { mobileTheme } from '../../src/theme/theme';
 
 export default function GovernmentSchemesScreen() {
+  const router = useRouter();
   const {
     countryCode,
     setCountryCode,
     schemeAlertsEnabled,
     setSchemeAlertsEnabled,
   } = useCareState();
-  const [liveSchemes, setLiveSchemes] = useState<VerifiedGovScheme[] | null>(null);
+  const [schemes, setSchemes] = useState<VerifiedGovScheme[]>([]);
+  const [sourceType, setSourceType] = useState<'firestore' | 'offline-fallback'>('offline-fallback');
+  const [helperNote, setHelperNote] = useState<string>('Checking verified schemes...');
+  const [loadingSchemes, setLoadingSchemes] = useState<boolean>(true);
+  const [errorSolution, setErrorSolution] =
+    useState<MobileErrorSolution | null>(null);
+
+  async function refreshSchemes() {
+    setLoadingSchemes(true);
+    const result = await fetchVerifiedMobileSchemes(countryCode);
+    setSchemes(result.schemes);
+    setSourceType(result.source);
+    setHelperNote(result.helperNote);
+    setLoadingSchemes(false);
+  }
 
   useEffect(() => {
     let active = true;
     async function loadSchemes() {
-      const result = await apiGet<{ schemes?: VerifiedGovScheme[] }>(
-        `/schemes?countryCode=${encodeURIComponent(countryCode)}`,
-        3000,
-      );
-      if (active && result.ok && result.data?.schemes) {
-        setLiveSchemes(result.data.schemes);
-      } else if (active) {
-        setLiveSchemes(null);
+      setLoadingSchemes(true);
+      const result = await fetchVerifiedMobileSchemes(countryCode);
+      if (active) {
+        setSchemes(result.schemes);
+        setSourceType(result.source);
+        setHelperNote(result.helperNote);
+        setLoadingSchemes(false);
       }
     }
     void loadSchemes();
@@ -44,15 +61,6 @@ export default function GovernmentSchemesScreen() {
       active = false;
     };
   }, [countryCode]);
-
-  const matchingSchemes = useMemo(() => {
-    if (liveSchemes && liveSchemes.length > 0) {
-      return liveSchemes;
-    }
-    return VERIFIED_GOVERNMENT_SCHEMES.filter(
-      (item) => item.countryCode === countryCode,
-    );
-  }, [countryCode, liveSchemes]);
 
   async function handleToggleAlerts(nextValue: boolean) {
     if (nextValue) {
@@ -70,7 +78,19 @@ export default function GovernmentSchemesScreen() {
         {
           text: 'Open Portal',
           onPress: () => {
-            void Linking.openURL(url);
+            void Linking.openURL(url).catch(() => {
+              setErrorSolution({
+                title: 'Could not open government website',
+                whatHappened: `Your phone could not open ${domain} automatically.`,
+                whyItHappened:
+                  'No web browser app was available, or your internet connection was offline.',
+                steps: [
+                  'Make sure Wi-Fi or mobile data is turned on.',
+                  `Open Chrome or Safari on your phone and type ${url}.`,
+                  'Tap Try Again after checking your internet.',
+                ],
+              });
+            });
           },
         },
       ],
@@ -87,6 +107,21 @@ export default function GovernmentSchemesScreen() {
       />
 
       <ScrollView contentContainerStyle={s.content}>
+        <StepGuideBanner
+          heading="How to check free government help (3 easy steps)"
+          currentStep={schemeAlertsEnabled ? 3 : 2}
+          steps={[
+            { title: 'Pick Country' },
+            { title: 'Turn On Alerts' },
+            { title: 'Tap Join / Apply' },
+          ]}
+          whatToDoNow={
+            schemeAlertsEnabled
+              ? 'Alerts are ready. Tap "Join / Apply on Official Portal" on a card below to visit the real government site.'
+              : 'Pick your country below, optionally turn on free alerts, and tap a scheme card to apply.'
+          }
+        />
+
         <Card surface="white" style={s.cardGap}>
           <CountrySelector
             selectedCode={countryCode}
@@ -117,16 +152,43 @@ export default function GovernmentSchemesScreen() {
               size={22}
               color={mobileTheme.colors.deepBlue}
             />
-            <Badge label="Official-Source Guardrail" tone="blue" />
+            <Badge
+              label={
+                loadingSchemes
+                  ? 'Loading...'
+                  : sourceType === 'firestore'
+                    ? 'Live Cloud Firestore'
+                    : 'Offline Verified List'
+              }
+              tone={sourceType === 'firestore' ? 'green' : 'blue'}
+            />
           </View>
-          <Text style={s.bodyText}>
-            Automated online discovery scans public government portals, but new
-            schemes enter a compliance verification queue before publishing here.
-            Only verified official government URLs are shown.
+          <Text style={s.bodyText}>{helperNote}</Text>
+          <Text style={s.mutedText}>
+            Only verified HTTPS official government links are ever shown here.
           </Text>
+          {sourceType === 'offline-fallback' ? (
+            <Button
+              label="Why am I seeing offline list? (See Steps)"
+              variant="outline"
+              onPress={() =>
+                setErrorSolution({
+                  title: 'Live cloud updates are not connected yet',
+                  whatHappened: helperNote,
+                  whyItHappened:
+                    'Either Firebase keys are not added in apps/mobile/.env yet, or your phone is offline.',
+                  steps: [
+                    'You can still tap any verified government card below right now — all links are built-in.',
+                    'If you want live updates, check your internet connection and tap Try Again.',
+                    'Developers can add EXPO_PUBLIC_FIREBASE_* keys in apps/mobile/.env.',
+                  ],
+                })
+              }
+            />
+          ) : null}
         </Card>
 
-        {matchingSchemes.map((scheme) => (
+        {schemes.map((scheme) => (
           <Card key={scheme.id} surface="white" style={s.cardGap}>
             <View style={s.rowBetween}>
               <Badge label={scheme.verificationStatus} tone="green" />
@@ -148,7 +210,27 @@ export default function GovernmentSchemesScreen() {
             />
           </Card>
         ))}
+
+        <Card surface="tint" style={s.cardGap}>
+          <Text style={s.sectionHeading}>Finished checking schemes?</Text>
+          <Text style={s.bodyText}>
+            You can return to your main dashboard anytime to explore medicines, doctors, or family tools.
+          </Text>
+          <Button
+            label="Back to Home"
+            variant="outline"
+            onPress={() => router.replace('/(tabs)/home' as Href)}
+          />
+        </Card>
       </ScrollView>
+
+      <ErrorGuidanceModal
+        visible={errorSolution !== null}
+        solution={errorSolution}
+        onClose={() => setErrorSolution(null)}
+        onRetry={() => void refreshSchemes()}
+        onGoHome={() => router.replace('/(tabs)/home' as Href)}
+      />
     </SafeAreaView>
   );
 }

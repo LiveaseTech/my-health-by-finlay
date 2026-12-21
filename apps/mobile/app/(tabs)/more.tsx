@@ -1,21 +1,60 @@
 import { useRouter, type Href } from 'expo-router';
-import React, { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Badge } from '../../src/components/Badge';
 import { Button } from '../../src/components/Button';
 import { Card } from '../../src/components/Card';
 import { CountrySelector } from '../../src/components/CountrySelector';
-import { useCareState } from '../../src/context/CareStateContext';
+import {
+  useCareState,
+  type MobileWorkspaceRole,
+} from '../../src/context/CareStateContext';
 import { GLOBAL_COUNTRIES } from '../../src/data/globalConfig';
 import { GOVERNANCE_GROUPS } from '../../src/data/servicesCatalog';
+import { getStrings, MOBILE_LOCALES } from '../../src/i18n/translations';
+import {
+  getBiometricCapability,
+  loadBiometricEnabled,
+  promptBiometricUnlock,
+  saveBiometricEnabled,
+  type BiometricCapability,
+} from '../../src/services/biometricAuth';
+import { getMobileFirebaseReadinessNote } from '../../src/services/firestoreMobileService';
 import { requestNotificationPermission } from '../../src/services/notifications';
 import { mobileTheme } from '../../src/theme/theme';
 
 export default function MoreScreen() {
   const router = useRouter();
-  const { countryCode, setCountryCode } = useCareState();
+  const {
+    locale,
+    setLocale,
+    countryCode,
+    setCountryCode,
+    biometricLockEnabled,
+    setBiometricLockEnabled,
+    signedInProviderLabel,
+    activeRole,
+    setActiveRole,
+  } = useCareState();
+  const strings = getStrings(locale);
   const [notifStatus, setNotifStatus] = useState<string>('Not requested');
+  const [bioCapability, setBioCapability] = useState<BiometricCapability>({
+    available: false,
+    enrolled: false,
+    label: 'Face ID / Fingerprint',
+  });
+  const [bioMessage, setBioMessage] = useState<string | null>(null);
+  const firebaseReadiness = getMobileFirebaseReadinessNote();
+
+  useEffect(() => {
+    void getBiometricCapability().then(setBioCapability);
+    void loadBiometricEnabled().then((enabled) => {
+      if (enabled) {
+        setBiometricLockEnabled(true);
+      }
+    });
+  }, [setBiometricLockEnabled]);
 
   const selectedCountry = useMemo(
     () => GLOBAL_COUNTRIES.find((c) => c.code === countryCode) ?? GLOBAL_COUNTRIES[0],
@@ -25,6 +64,23 @@ export default function MoreScreen() {
   async function handleEnableNotifications() {
     const granted = await requestNotificationPermission();
     setNotifStatus(granted ? 'Enabled' : 'Permission declined');
+  }
+
+  async function handleToggleBiometric() {
+    if (biometricLockEnabled) {
+      await saveBiometricEnabled(false);
+      setBiometricLockEnabled(false);
+      setBioMessage('Quick biometric unlock turned off. You can still sign in with Google, Apple, or Phone OTP.');
+      return;
+    }
+    const res = await promptBiometricUnlock(
+      'Confirm Face ID or Fingerprint to enable 1-tap passwordless unlock',
+    );
+    setBioMessage(res.message);
+    if (res.ok) {
+      await saveBiometricEnabled(true);
+      setBiometricLockEnabled(true);
+    }
   }
 
   return (
@@ -37,6 +93,32 @@ export default function MoreScreen() {
             Configure country-specific verification, local government welfare
             alerts, and platform governance transparency.
           </Text>
+        </Card>
+
+        <Card surface="white" style={styles.card}>
+          <Text style={styles.sectionHeading}>{strings.languageLabel}</Text>
+          <View style={styles.langRow}>
+            {MOBILE_LOCALES.map((item) => {
+              const active = locale === item.id;
+              return (
+                <Pressable
+                  key={item.id}
+                  accessibilityRole="button"
+                  onPress={() => setLocale(item.id)}
+                  style={[styles.langPill, active ? styles.langPillActive : null]}
+                >
+                  <Text
+                    style={[
+                      styles.langPillText,
+                      active ? styles.langPillTextActive : null,
+                    ]}
+                  >
+                    {item.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
         </Card>
 
         <Card surface="white" style={styles.card}>
@@ -72,7 +154,80 @@ export default function MoreScreen() {
         </Card>
 
         <Card surface="white" style={styles.card}>
-          <Text style={styles.sectionHeading}>Platform Roles &amp; Governance (15 Roles)</Text>
+          <Text style={styles.sectionHeading}>Face ID / Fingerprint Quick Unlock</Text>
+          <Text style={styles.bodyText}>
+            Device sensor: {bioCapability.label} (
+            {bioCapability.available && bioCapability.enrolled
+              ? 'Enrolled & ready'
+              : 'Not enrolled yet on this simulator'}
+            )
+            {signedInProviderLabel ? ` · Active method: ${signedInProviderLabel}` : ''}
+          </Text>
+          <Button
+            label={
+              biometricLockEnabled
+                ? `Disable ${bioCapability.label} Unlock`
+                : `Enable ${bioCapability.label} Unlock`
+            }
+            variant={biometricLockEnabled ? 'outline' : 'primary'}
+            onPress={() => void handleToggleBiometric()}
+          />
+          {bioMessage ? <Text style={styles.bodyText}>{bioMessage}</Text> : null}
+        </Card>
+
+        <Card surface="white" style={styles.card}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={styles.sectionHeading}>Cloud Firestore Connection</Text>
+            <Badge
+              label={firebaseReadiness.label}
+              tone={firebaseReadiness.connected ? 'green' : 'amber'}
+            />
+          </View>
+          <Text style={styles.bodyText}>{firebaseReadiness.detail}</Text>
+        </Card>
+
+        <Card surface="white" style={styles.card}>
+          <Text style={styles.sectionHeading}>Switch Workspace Role</Text>
+          <Text style={styles.bodyText}>
+            Open your Patient, Caregiver, Doctor, Pharmacy, Mobility, or Wellness screen.
+          </Text>
+          <View style={styles.langRow}>
+            {(
+              [
+                { role: 'PATIENT', label: 'Patient', route: '/(tabs)/home' },
+                { role: 'FAMILY_CARER', label: 'Caregiver', route: '/roles/caregiver' },
+                { role: 'CLINICIAN', label: 'Doctor / Asst', route: '/roles/clinician' },
+                { role: 'PHARMACY_VENDOR', label: 'Pharmacy', route: '/roles/pharmacy' },
+                { role: 'MOBILITY_VENDOR', label: 'Mobility', route: '/roles/mobility' },
+                { role: 'WELLNESS_PROVIDER', label: 'Wellness', route: '/roles/wellness' },
+              ] as Array<{ role: MobileWorkspaceRole; label: string; route: string }>
+            ).map((opt) => {
+              const selected = activeRole === opt.role;
+              return (
+                <Pressable
+                  key={opt.role}
+                  onPress={() => {
+                    setActiveRole(opt.role);
+                    router.push(opt.route as Href);
+                  }}
+                  style={[styles.langPill, selected ? styles.langPillActive : null]}
+                >
+                  <Text
+                    style={[
+                      styles.langPillText,
+                      selected ? styles.langPillTextActive : null,
+                    ]}
+                  >
+                    {opt.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </Card>
+
+        <Card surface="white" style={styles.card}>
+          <Text style={styles.sectionHeading}>Platform Roles &amp; Governance (17 Roles)</Text>
           <Text style={styles.bodyText}>
             Strict Role-Based Access Control separates patient records, healthcare
             partners, business admins, and engineering teams. All retention and
@@ -150,5 +305,30 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 19,
     color: mobileTheme.colors.textBody,
+  },
+  langRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  langPill: {
+    borderRadius: 999,
+    borderWidth: 1.5,
+    borderColor: '#C9DDF7',
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  langPillActive: {
+    backgroundColor: '#0D47A1',
+    borderColor: '#0D47A1',
+  },
+  langPillText: {
+    fontFamily: mobileTheme.fonts.bold,
+    fontSize: 12,
+    color: '#0D47A1',
+  },
+  langPillTextActive: {
+    color: '#FFFFFF',
   },
 });

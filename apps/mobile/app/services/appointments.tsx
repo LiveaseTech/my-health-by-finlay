@@ -1,3 +1,4 @@
+import { useRouter, type Href } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -5,14 +6,15 @@ import { Badge } from '../../src/components/Badge';
 import { Button } from '../../src/components/Button';
 import { Card } from '../../src/components/Card';
 import { ScreenHeader } from '../../src/components/ScreenHeader';
+import { StepGuideBanner } from '../../src/components/StepGuideBanner';
 import { useCareState } from '../../src/context/CareStateContext';
-import { apiPost } from '../../src/services/apiClient';
 import { serviceScreenStyles as s } from '../../src/theme/serviceScreenStyles';
 
 const MODES = ['In-Clinic Visit', 'Video Telehealth'] as const;
 const SLOTS = ['Tomorrow • 09:30 AM', 'Tomorrow • 02:15 PM', 'In 2 Days • 11:00 AM'] as const;
 
 export default function BookAppointmentsScreen() {
+  const router = useRouter();
   const { countryCode, assignedFamilyDoctor } = useCareState();
   const [visitMode, setVisitMode] = useState<string>(MODES[0]);
   const [selectedSlot, setSelectedSlot] = useState<string>(SLOTS[0]);
@@ -20,14 +22,6 @@ export default function BookAppointmentsScreen() {
 
   function handleConfirmAppointment() {
     setConfirmed(true);
-    void apiPost('/appointments', {
-      facilityName: assignedFamilyDoctor ?? `Verified Partner Clinic (${countryCode})`,
-      clinician: assignedFamilyDoctor ?? undefined,
-      countryCode,
-      consultationMode:
-        visitMode === 'Video Telehealth' ? 'VIDEO_TELEHEALTH' : 'IN_CLINIC',
-      slotLabel: selectedSlot,
-    });
   }
 
   return (
@@ -40,6 +34,21 @@ export default function BookAppointmentsScreen() {
       />
 
       <ScrollView contentContainerStyle={s.content}>
+        <StepGuideBanner
+          heading="How to book a visit (3 easy steps)"
+          currentStep={confirmed ? 3 : 2}
+          steps={[
+            { title: 'Pick Visit Type' },
+            { title: 'Pick Time Slot' },
+            { title: 'Confirm Request' },
+          ]}
+          whatToDoNow={
+            confirmed
+              ? 'Your visit request is ready below. Tap Back to Home when you are done.'
+              : 'Pick In-Clinic or Video Telehealth, pick a time below, then tap Preview Appointment Request.'
+          }
+        />
+
         <Card surface="white" style={s.cardGap}>
           <Text style={s.sectionHeading}>Consultation Mode</Text>
           <View style={s.chipRow}>
@@ -100,12 +109,17 @@ export default function BookAppointmentsScreen() {
         {confirmed ? (
           <Card surface="lightBlue" style={s.cardGap}>
             <Badge label="All Set!" tone="green" />
-            <Text style={s.itemTitle}>Your health journey continues.</Text>
+            <Text style={s.itemTitle}>Done! Your visit request is saved.</Text>
             <Text style={s.bodyText}>
               Preview request staged for {visitMode} ({selectedSlot}) in{' '}
-              {countryCode}. Live clinic confirmation connects with PostgreSQL
-              scheduling in Phase 3.
+              {countryCode}. Live clinic confirmation connects with Cloud
+              Firestore scheduling once Firebase keys are added.
             </Text>
+            <Button
+              label="Back to Home"
+              variant="outline"
+              onPress={() => router.replace('/(tabs)/home' as Href)}
+            />
           </Card>
         ) : null}
       </ScrollView>

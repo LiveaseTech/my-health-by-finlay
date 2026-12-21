@@ -5,6 +5,7 @@ const config: Config = {
   content: [
     './src/pages/**/*.{js,ts,jsx,tsx,mdx}',
     './src/components/**/*.{js,ts,jsx,tsx,mdx}',
+    './src/features/**/*.{js,ts,jsx,tsx,mdx}',
     './src/app/**/*.{js,ts,jsx,tsx,mdx}',
   ],
   theme: {
@@ -20,6 +21,10 @@ const config: Config = {
           'green-dark': brandColors.vibrantGreenDark,
           amber: brandColors.brightAmber,
           'amber-dark': brandColors.brightAmberDark,
+          coral: brandColors.coral,
+          'coral-dark': brandColors.coralDark,
+          teal: brandColors.teal,
+          indigo: brandColors.indigo,
           white: brandColors.pureWhite,
           canvas: brandColors.surfaceCanvas,
           'light-blue': brandColors.surfaceLightBlue,

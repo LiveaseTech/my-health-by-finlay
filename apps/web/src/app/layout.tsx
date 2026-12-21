@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import { Montserrat } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { PwaRegistrar } from '@/components/layout/PwaRegistrar';
+import { AuthProvider } from '@/features/auth';
+import { I18nProvider } from '@/lib/i18n';
 import './globals.css';
 
 const montserrat = Montserrat({
@@ -12,18 +14,18 @@ const montserrat = Montserrat({
 });
 
 export const metadata: Metadata = {
-  title: 'My Health by Finlay | Provider & Operations Portal',
+  title: 'My Health by Finlay',
   description:
-    'Secondary web portal for platform administrators, hospitals, clinics, doctors, and healthcare operations.',
+    'Simple, visual global health companion for 3D symptom checks, daily health tracking, records, and doctor follow-ups.',
   manifest: '/manifest.webmanifest',
   icons: {
-    icon: '/brand/app-icon.svg',
-    apple: '/brand/app-icon.svg',
+    icon: '/brand/app-icon.png',
+    apple: '/brand/app-icon.png',
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: '#073B8C',
+  themeColor: '#049493',
   width: 'device-width',
   initialScale: 1,
 };
@@ -32,8 +34,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={montserrat.variable}>
       <body className="min-h-screen bg-brand-canvas font-sans text-brand-body">
-        <PwaRegistrar />
-        {children}
+        <I18nProvider>
+          <AuthProvider>
+            <PwaRegistrar />
+            {children}
+          </AuthProvider>
+        </I18nProvider>
       </body>
     </html>
   );

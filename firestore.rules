@@ -1,0 +1,1124 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model (Cloud Firestore Security Rules v2)
+// ===============================================================
+//
+// Existing Collections (Preserved):
+//   - users/{uid}
+//   - workspaces/{workspaceId} (+ /members/{memberUid})
+//   - healthRecords/{recordId}
+//   - appointments/{appointmentId}
+//   - refillRequests/{refillId}
+//   - mobilityRequests/{requestId}
+//   - governmentSchemes/{schemeId}
+//   - auditLogs/{logId}
+//
+// New Multi-Role Clinical Workflow Collections:
+//
+// Collection: dailyCheckIns/{entryId}
+//   - patientUid: string (required, 1..128, immutable)
+//   - createdAt: timestamp (required, == request.time on create, immutable)
+//   - symptomIds: list (required, max 30 items)
+//   - workspaceId, createdByUid, patientId, timestamp, dateKey, createdAtMs,
+//     caregiverVerifiedBy, responder, windowId, feelingGood, resolution,
+//     medicalCareRequired, outcomeStatus, curedDateKey, foodIds, carePreference,
+//     optionalNote, painTypes, painSeverity, painDuration, bodyGender, bodyPins,
+//     bodyZones, updatedAt (optional, strictly typed & size-bounded)
+//   - Mutability: Update/delete allowed ONLY within 7 days of createdAt by owner or authorized carer.
+//
+// Collection: careCases/{caseId}
+//   - patientUid: string (required, 1..128, immutable)
+//   - workspaceId, clinicianUid, assistantUid, createdByUid, patientName,
+//     gender, pins, strokes, zoneId, zoneLabel, layer, side, symptomType,
+//     severity, duration, pastRecordsAttached, patientNote, assessmentSummary,
+//     problemLines, patientRecordsSummary, status, doctorNote, clinicalNotes,
+//     requestedAppointmentSlot, bookedAppointmentSlot, prescriptionLabel,
+//     courseDays, patientFeedback, triagePriority, createdAt, updatedAt
+//
+// Collection: prescriptions/{rxId}
+//   - patientUid: string (required, 1..128, immutable)
+//   - medicineName: string (required, 1..200)
+//   - status: string (required, == 'PRESCRIBED' on create)
+//   - workspaceId, pharmacyWorkspaceId, prescribedByUid, prescribedByName,
+//     caseId, genericName, dosage, frequency, route, durationDays, courseDays,
+//     instructions, warnings, refillsAllowed, refillsRemaining, dispensedByUid,
+//     dispensedAt, dispenseNote, pharmacyNote, batchNumber, patientConfirmed,
+//     patientConfirmedAt, patientConfirmedByUid, confirmationStatus,
+//     patientFeedback, adherenceStatus, sideEffectsReported, feedbackSubmittedAt,
+//     createdAt, updatedAt, updatedByUid
+//
+// Collection: emergencyAlerts/{alertId}
+//   - patientUid: string (required, 1..128, immutable)
+//   - createdAt: timestamp (required, == request.time on create, immutable)
+//   - mobilityWorkspaceId, clinicianUid, workspaceId, triggeredByUid,
+//     patientId, patientName, healthId, reason, severity, status, dispatchStatus,
+//     acknowledgedByUid, acknowledgedAt, dispatchedAt, resolvedAt, dispatchNote,
+//     responderUnit, etaMinutes, locationSummary, latitude, longitude,
+//     notifiedRelatives, notifiedDoctor, notifiedMobility, silentNoCall,
+//     triggeredAt, updatedAt, updatedByUid
+//   - Mutability: Never deleted (allow delete: if false). Updates restricted to
+//     acknowledgement/dispatch status fields by mobility workspace, clinician, or platform admin.
+//
+// Collection: allergyProfiles/{patientUid}
+//   - patientUid: string (optional, if present must equal {patientUid} and stay immutable)
+//   - foodAllergies, medicineAllergies, environmentalAllergies, severeReactions,
+//     emergencyNotes, bloodGroup, consentedWorkspaceIds, consentedUids,
+//     updatedByUid, createdAt, updatedAt
+//
+// Collection: wellnessReferrals/{referralId}
+//   - patientUid: string (required, 1..128, immutable)
+//   - workspaceId, clinicianUid, referredByUid, caseId, carePreference,
+//     specialty, discipline, providerName, reason, notes, wellnessNotes,
+//     patientNotes, status, scheduledFor, createdAt, updatedAt, updatedByUid
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function hasUserProfile() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function currentUserDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function currentUserRole() {
+      return hasUserProfile() ? currentUserDoc().role : null;
+    }
+
+    function isPlatformAdmin() {
+      return hasUserProfile() && currentUserRole() in [
+        'SUPER_ADMIN',
+        'OPS_ADMIN',
+        'COMPLIANCE_ADMIN'
+      ];
+    }
+
+    function isComplianceOrSuperAdmin() {
+      return hasUserProfile() && currentUserRole() in [
+        'SUPER_ADMIN',
+        'COMPLIANCE_ADMIN'
+      ];
+    }
+
+    function isWorkspaceMember(workspaceId) {
+      return isSignedIn()
+        && workspaceId is string
+        && workspaceId.size() > 0
+        && exists(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid))
+        && get(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid)).data.active == true;
+    }
+
+    function isWorkspaceAdmin(workspaceId) {
+      return isWorkspaceMember(workspaceId)
+        && get(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid)).data.memberRole == 'ADMIN';
+    }
+
+    function isAuthorizedCarerFor(patientUid) {
+      return isSignedIn()
+        && patientUid is string
+        && patientUid.size() > 0
+        && exists(/databases/$(database)/documents/users/$(patientUid))
+        && 'authorizedCarerUids' in get(/databases/$(database)/documents/users/$(patientUid)).data
+        && get(/databases/$(database)/documents/users/$(patientUid)).data.authorizedCarerUids is list
+        && request.auth.uid in get(/databases/$(database)/documents/users/$(patientUid)).data.authorizedCarerUids;
+    }
+
+    // ---------------------------------------------------------------
+    // Shared Validation & Scoping Helpers for Multi-Role Workflows
+    // ---------------------------------------------------------------
+
+    function isAssignedUser(data, field) {
+      return isSignedIn()
+        && field in data
+        && data[field] is string
+        && data[field] == request.auth.uid;
+    }
+
+    function isAssignedWorkspaceMember(data, field) {
+      return field in data
+        && data[field] is string
+        && data[field].size() > 0
+        && data[field].size() <= 128
+        && isWorkspaceMember(data[field]);
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) || isValidString(data[field], minLen, maxLen);
+    }
+
+    function isValidOptionalBool(data, field) {
+      return !(field in data) || data[field] is bool;
+    }
+
+    function isValidOptionalTimestamp(data, field) {
+      return !(field in data) || data[field] is timestamp;
+    }
+
+    function isValidOptionalTimestampOrString(data, field, maxLen) {
+      return !(field in data)
+        || data[field] is timestamp
+        || isValidString(data[field], 1, maxLen);
+    }
+
+    function isValidOptionalList(data, field, maxItems) {
+      return !(field in data)
+        || (data[field] is list && data[field].size() <= maxItems);
+    }
+
+    function isImmutableCreatedAt() {
+      return !('createdAt' in resource.data)
+        || (
+          'createdAt' in request.resource.data
+          && request.resource.data.createdAt == resource.data.createdAt
+        );
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // ---------------------------------------------------------------
+    // Domain Validators (Called on BOTH create and update)
+    // ---------------------------------------------------------------
+
+    function isValidDailyCheckIn(data) {
+      return hasOnlyAllowedFields(data, [
+          'id',
+          'patientUid',
+          'workspaceId',
+          'createdByUid',
+          'patientId',
+          'timestamp',
+          'dateKey',
+          'createdAtMs',
+          'caregiverVerifiedBy',
+          'responder',
+          'windowId',
+          'symptomIds',
+          'feelingGood',
+          'resolution',
+          'medicalCareRequired',
+          'outcomeStatus',
+          'curedDateKey',
+          'foodIds',
+          'carePreference',
+          'optionalNote',
+          'painTypes',
+          'painSeverity',
+          'painDuration',
+          'bodyGender',
+          'bodyPins',
+          'bodyZones',
+          'createdAt',
+          'updatedAt'
+        ])
+        && hasRequiredFields(data, ['patientUid', 'createdAt', 'symptomIds'])
+        && isValidString(data.patientUid, 1, 128)
+        && data.createdAt is timestamp
+        && data.symptomIds is list
+        && data.symptomIds.size() <= 30
+        && isValidOptionalString(data, 'id', 1, 128)
+        && isValidOptionalString(data, 'workspaceId', 1, 128)
+        && isValidOptionalString(data, 'createdByUid', 1, 128)
+        && isValidOptionalString(data, 'patientId', 1, 128)
+        && isValidOptionalString(data, 'timestamp', 1, 64)
+        && isValidOptionalString(data, 'dateKey', 1, 32)
+        && (!('createdAtMs' in data) || (data.createdAtMs is number && data.createdAtMs >= 0))
+        && (!('caregiverVerifiedBy' in data) || data.caregiverVerifiedBy in ['otp', 'fingerprint', 'face_id'])
+        && (!('responder' in data) || data.responder in ['patient', 'caregiver'])
+        && (!('windowId' in data) || data.windowId in ['wake_up', 'midday', 'evening', 'while_sleeping'])
+        && isValidOptionalBool(data, 'feelingGood')
+        && (!('resolution' in data) || data.resolution in ['none', 'went_away_alone', 'eased_by_practice', 'eased_by_home_remedy', 'still_present'])
+        && (!('medicalCareRequired' in data) || data.medicalCareRequired in ['not_required', 'medical_needed'])
+        && (!('outcomeStatus' in data) || data.outcomeStatus in ['ongoing', 'improving', 'cured'])
+        && isValidOptionalString(data, 'curedDateKey', 0, 32)
+        && isValidOptionalList(data, 'foodIds', 30)
+        && isValidOptionalString(data, 'carePreference', 1, 64)
+        && isValidOptionalString(data, 'optionalNote', 0, 2000)
+        && isValidOptionalList(data, 'painTypes', 20)
+        && (!('painSeverity' in data) || data.painSeverity in ['Mild', 'Moderate', 'Strong'])
+        && (!('painDuration' in data) || data.painDuration in ['Today', '2-3 Days', '1+ Week'])
+        && (!('bodyGender' in data) || data.bodyGender in ['male', 'female'])
+        && isValidOptionalList(data, 'bodyPins', 20)
+        && isValidOptionalList(data, 'bodyZones', 20)
+        && isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidCareCase(data) {
+      return hasOnlyAllowedFields(data, [
+          'id',
+          'patientUid',
+          'workspaceId',
+          'clinicianUid',
+          'assistantUid',
+          'createdByUid',
+          'patientName',
+          'gender',
+          'pins',
+          'strokes',
+          'zoneId',
+          'zoneLabel',
+          'layer',
+          'side',
+          'symptomType',
+          'severity',
+          'duration',
+          'pastRecordsAttached',
+          'patientNote',
+          'assessmentSummary',
+          'problemLines',
+          'patientRecordsSummary',
+          'status',
+          'doctorNote',
+          'clinicalNotes',
+          'requestedAppointmentSlot',
+          'bookedAppointmentSlot',
+          'prescriptionLabel',
+          'courseDays',
+          'patientFeedback',
+          'triagePriority',
+          'createdAt',
+          'updatedAt'
+        ])
+        && hasRequiredFields(data, ['patientUid'])
+        && isValidString(data.patientUid, 1, 128)
+        && isValidOptionalString(data, 'id', 1, 128)
+        && isValidOptionalString(data, 'workspaceId', 1, 128)
+        && isValidOptionalString(data, 'clinicianUid', 1, 128)
+        && isValidOptionalString(data, 'assistantUid', 1, 128)
+        && isValidOptionalString(data, 'createdByUid', 1, 128)
+        && isValidOptionalString(data, 'patientName', 1, 120)
+        && (!('gender' in data) || data.gender in ['male', 'female', 'other'])
+        && isValidOptionalList(data, 'pins', 30)
+        && isValidOptionalList(data, 'strokes', 30)
+        && isValidOptionalString(data, 'zoneId', 1, 64)
+        && isValidOptionalString(data, 'zoneLabel', 1, 120)
+        && isValidOptionalString(data, 'layer', 1, 64)
+        && isValidOptionalString(data, 'side', 1, 32)
+        && isValidOptionalString(data, 'symptomType', 1, 200)
+        && (!('severity' in data) || data.severity in ['Mild', 'Moderate', 'Strong', 'MILD', 'MODERATE', 'SEVERE', 'CRITICAL'])
+        && isValidOptionalString(data, 'duration', 1, 64)
+        && isValidOptionalBool(data, 'pastRecordsAttached')
+        && isValidOptionalString(data, 'patientNote', 0, 4000)
+        && isValidOptionalString(data, 'assessmentSummary', 0, 4000)
+        && isValidOptionalList(data, 'problemLines', 30)
+        && isValidOptionalString(data, 'patientRecordsSummary', 0, 4000)
+        && (!('status' in data) || data.status in [
+          'SUBMITTED_TO_DOCTOR',
+          'APPOINTMENT_REQUESTED',
+          'APPOINTMENT_BOOKED',
+          'PRESCRIBED_ACTIVE',
+          'FOLLOW_UP_NEEDED',
+          'RE_PRESCRIBED',
+          'RECOVERED',
+          'OPEN',
+          'IN_REVIEW',
+          'CLOSED'
+        ])
+        && isValidOptionalString(data, 'doctorNote', 0, 4000)
+        && isValidOptionalString(data, 'clinicalNotes', 0, 4000)
+        && isValidOptionalString(data, 'requestedAppointmentSlot', 0, 120)
+        && isValidOptionalString(data, 'bookedAppointmentSlot', 0, 120)
+        && isValidOptionalString(data, 'prescriptionLabel', 0, 300)
+        && (!('courseDays' in data) || (data.courseDays is number && data.courseDays >= 1 && data.courseDays <= 365))
+        && isValidOptionalString(data, 'patientFeedback', 0, 2000)
+        && (!('triagePriority' in data) || data.triagePriority in ['LOW', 'MEDIUM', 'HIGH', 'URGENT', 'Mild', 'Medium', 'High'])
+        && isValidOptionalTimestamp(data, 'createdAt')
+        && isValidOptionalTimestampOrString(data, 'updatedAt', 64);
+    }
+
+    function isValidPrescription(data) {
+      return hasOnlyAllowedFields(data, [
+          'id',
+          'patientUid',
+          'caseId',
+          'workspaceId',
+          'pharmacyWorkspaceId',
+          'prescribedByUid',
+          'prescribedByName',
+          'medicineName',
+          'genericName',
+          'dosage',
+          'frequency',
+          'route',
+          'durationDays',
+          'courseDays',
+          'instructions',
+          'warnings',
+          'refillsAllowed',
+          'refillsRemaining',
+          'status',
+          'dispensedByUid',
+          'dispensedAt',
+          'dispenseNote',
+          'pharmacyNote',
+          'batchNumber',
+          'patientConfirmed',
+          'patientConfirmedAt',
+          'patientConfirmedByUid',
+          'confirmationStatus',
+          'patientFeedback',
+          'adherenceStatus',
+          'sideEffectsReported',
+          'feedbackSubmittedAt',
+          'createdAt',
+          'updatedAt',
+          'updatedByUid'
+        ])
+        && hasRequiredFields(data, ['patientUid', 'medicineName', 'status'])
+        && isValidString(data.patientUid, 1, 128)
+        && isValidString(data.medicineName, 1, 200)
+        && data.status in [
+          'PRESCRIBED',
+          'SENT_TO_PHARMACY',
+          'PREPARING',
+          'READY_FOR_PICKUP',
+          'DISPENSED',
+          'COMPLETED',
+          'CANCELLED'
+        ]
+        && isValidOptionalString(data, 'id', 1, 128)
+        && isValidOptionalString(data, 'caseId', 1, 128)
+        && isValidOptionalString(data, 'workspaceId', 1, 128)
+        && isValidOptionalString(data, 'pharmacyWorkspaceId', 1, 128)
+        && isValidOptionalString(data, 'prescribedByUid', 1, 128)
+        && isValidOptionalString(data, 'prescribedByName', 1, 120)
+        && isValidOptionalString(data, 'genericName', 1, 200)
+        && isValidOptionalString(data, 'dosage', 1, 120)
+        && isValidOptionalString(data, 'frequency', 1, 120)
+        && isValidOptionalString(data, 'route', 1, 64)
+        && (!('durationDays' in data) || (data.durationDays is number && data.durationDays >= 1 && data.durationDays <= 365))
+        && (!('courseDays' in data) || (data.courseDays is number && data.courseDays >= 1 && data.courseDays <= 365))
+        && isValidOptionalString(data, 'instructions', 0, 2000)
+        && isValidOptionalString(data, 'warnings', 0, 1000)
+        && (!('refillsAllowed' in data) || (data.refillsAllowed is int && data.refillsAllowed >= 0 && data.refillsAllowed <= 24))
+        && (!('refillsRemaining' in data) || (data.refillsRemaining is int && data.refillsRemaining >= 0 && data.refillsRemaining <= 24))
+        && isValidOptionalString(data, 'dispensedByUid', 1, 128)
+        && isValidOptionalTimestamp(data, 'dispensedAt')
+        && isValidOptionalString(data, 'dispenseNote', 0, 1000)
+        && isValidOptionalString(data, 'pharmacyNote', 0, 1000)
+        && isValidOptionalString(data, 'batchNumber', 1, 64)
+        && isValidOptionalBool(data, 'patientConfirmed')
+        && isValidOptionalTimestampOrString(data, 'patientConfirmedAt', 64)
+        && isValidOptionalString(data, 'patientConfirmedByUid', 1, 128)
+        && (!('confirmationStatus' in data) || data.confirmationStatus in ['PENDING', 'CONFIRMED', 'DECLINED', 'ISSUE_REPORTED'])
+        && isValidOptionalString(data, 'patientFeedback', 0, 2000)
+        && (!('adherenceStatus' in data) || data.adherenceStatus in ['TAKING', 'COMPLETED', 'PAUSED', 'SIDE_EFFECTS', 'STOPPED'])
+        && isValidOptionalString(data, 'sideEffectsReported', 0, 2000)
+        && isValidOptionalTimestampOrString(data, 'feedbackSubmittedAt', 64)
+        && isValidOptionalTimestamp(data, 'createdAt')
+        && isValidOptionalTimestamp(data, 'updatedAt')
+        && isValidOptionalString(data, 'updatedByUid', 1, 128);
+    }
+
+    function isValidEmergencyAlert(data) {
+      return hasOnlyAllowedFields(data, [
+          'id',
+          'patientUid',
+          'patientId',
+          'patientName',
+          'healthId',
+          'triggeredByUid',
+          'clinicianUid',
+          'workspaceId',
+          'mobilityWorkspaceId',
+          'reason',
+          'severity',
+          'status',
+          'dispatchStatus',
+          'acknowledgedByUid',
+          'acknowledgedAt',
+          'dispatchedAt',
+          'resolvedAt',
+          'dispatchNote',
+          'responderUnit',
+          'etaMinutes',
+          'locationSummary',
+          'latitude',
+          'longitude',
+          'notifiedRelatives',
+          'notifiedDoctor',
+          'notifiedMobility',
+          'silentNoCall',
+          'triggeredAt',
+          'createdAt',
+          'updatedAt',
+          'updatedByUid'
+        ])
+        && hasRequiredFields(data, ['patientUid', 'createdAt'])
+        && isValidString(data.patientUid, 1, 128)
+        && data.createdAt is timestamp
+        && isValidOptionalString(data, 'id', 1, 128)
+        && isValidOptionalString(data, 'patientId', 1, 128)
+        && isValidOptionalString(data, 'patientName', 1, 120)
+        && isValidOptionalString(data, 'healthId', 1, 64)
+        && isValidOptionalString(data, 'triggeredByUid', 1, 128)
+        && isValidOptionalString(data, 'clinicianUid', 1, 128)
+        && isValidOptionalString(data, 'workspaceId', 1, 128)
+        && isValidOptionalString(data, 'mobilityWorkspaceId', 1, 128)
+        && (!('reason' in data) || data.reason in [
+          'unresponsive_unconscious',
+          'urgent_sos',
+          'fall_detected',
+          'cardiac_respiratory',
+          'medical_emergency'
+        ])
+        && (!('severity' in data) || data.severity in ['CRITICAL', 'HIGH', 'URGENT'])
+        && (!('status' in data) || data.status in [
+          'TRIGGERED',
+          'ACTIVE',
+          'ACKNOWLEDGED',
+          'DISPATCHED',
+          'EN_ROUTE',
+          'ARRIVED',
+          'RESOLVED',
+          'FALSE_ALARM'
+        ])
+        && (!('dispatchStatus' in data) || data.dispatchStatus in [
+          'PENDING',
+          'ACKNOWLEDGED',
+          'DISPATCHED',
+          'EN_ROUTE',
+          'ARRIVED',
+          'COMPLETED',
+          'CANCELLED'
+        ])
+        && isValidOptionalString(data, 'acknowledgedByUid', 1, 128)
+        && isValidOptionalTimestamp(data, 'acknowledgedAt')
+        && isValidOptionalTimestamp(data, 'dispatchedAt')
+        && isValidOptionalTimestamp(data, 'resolvedAt')
+        && isValidOptionalString(data, 'dispatchNote', 0, 1000)
+        && isValidOptionalString(data, 'responderUnit', 1, 120)
+        && (!('etaMinutes' in data) || (data.etaMinutes is number && data.etaMinutes >= 0 && data.etaMinutes <= 1440))
+        && isValidOptionalString(data, 'locationSummary', 0, 500)
+        && (!('latitude' in data) || (data.latitude is number && data.latitude >= -90 && data.latitude <= 90))
+        && (!('longitude' in data) || (data.longitude is number && data.longitude >= -180 && data.longitude <= 180))
+        && isValidOptionalList(data, 'notifiedRelatives', 20)
+        && isValidOptionalString(data, 'notifiedDoctor', 0, 200)
+        && isValidOptionalString(data, 'notifiedMobility', 0, 200)
+        && isValidOptionalBool(data, 'silentNoCall')
+        && isValidOptionalString(data, 'triggeredAt', 1, 64)
+        && isValidOptionalTimestamp(data, 'updatedAt')
+        && isValidOptionalString(data, 'updatedByUid', 1, 128);
+    }
+
+    function isValidAllergyProfile(data, patientUid) {
+      return hasOnlyAllowedFields(data, [
+          'patientUid',
+          'foodAllergies',
+          'medicineAllergies',
+          'environmentalAllergies',
+          'severeReactions',
+          'emergencyNotes',
+          'bloodGroup',
+          'consentedWorkspaceIds',
+          'consentedUids',
+          'updatedByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && (!('patientUid' in data) || data.patientUid == patientUid)
+        && isValidOptionalList(data, 'foodAllergies', 50)
+        && isValidOptionalList(data, 'medicineAllergies', 50)
+        && isValidOptionalList(data, 'environmentalAllergies', 50)
+        && isValidOptionalList(data, 'severeReactions', 30)
+        && isValidOptionalString(data, 'emergencyNotes', 0, 2000)
+        && isValidOptionalString(data, 'bloodGroup', 1, 16)
+        && isValidOptionalList(data, 'consentedWorkspaceIds', 20)
+        && isValidOptionalList(data, 'consentedUids', 30)
+        && isValidOptionalString(data, 'updatedByUid', 1, 128)
+        && isValidOptionalTimestamp(data, 'createdAt')
+        && isValidOptionalTimestampOrString(data, 'updatedAt', 64);
+    }
+
+    function isValidWellnessReferral(data) {
+      return hasOnlyAllowedFields(data, [
+          'id',
+          'patientUid',
+          'caseId',
+          'workspaceId',
+          'clinicianUid',
+          'referredByUid',
+          'carePreference',
+          'specialty',
+          'discipline',
+          'providerName',
+          'reason',
+          'notes',
+          'wellnessNotes',
+          'patientNotes',
+          'status',
+          'scheduledFor',
+          'createdAt',
+          'updatedAt',
+          'updatedByUid'
+        ])
+        && hasRequiredFields(data, ['patientUid'])
+        && isValidString(data.patientUid, 1, 128)
+        && isValidOptionalString(data, 'id', 1, 128)
+        && isValidOptionalString(data, 'caseId', 1, 128)
+        && isValidOptionalString(data, 'workspaceId', 1, 128)
+        && isValidOptionalString(data, 'clinicianUid', 1, 128)
+        && isValidOptionalString(data, 'referredByUid', 1, 128)
+        && (!('carePreference' in data) || data.carePreference in [
+          'medical_doctor',
+          'psychologist',
+          'ayurveda_traditional',
+          'homeopathy_naturopathy',
+          'physio_chiro',
+          'nutritionist',
+          'gym_exercise',
+          'health_learning'
+        ])
+        && isValidOptionalString(data, 'specialty', 1, 120)
+        && isValidOptionalString(data, 'discipline', 1, 120)
+        && isValidOptionalString(data, 'providerName', 1, 160)
+        && isValidOptionalString(data, 'reason', 0, 1000)
+        && isValidOptionalString(data, 'notes', 0, 2000)
+        && isValidOptionalString(data, 'wellnessNotes', 0, 2000)
+        && isValidOptionalString(data, 'patientNotes', 0, 2000)
+        && (!('status' in data) || data.status in [
+          'REFERRED',
+          'REQUESTED',
+          'ACCEPTED',
+          'SCHEDULED',
+          'IN_PROGRESS',
+          'COMPLETED',
+          'DECLINED',
+          'CANCELLED'
+        ])
+        && isValidOptionalTimestampOrString(data, 'scheduledFor', 64)
+        && isValidOptionalTimestamp(data, 'createdAt')
+        && isValidOptionalTimestampOrString(data, 'updatedAt', 64)
+        && isValidOptionalString(data, 'updatedByUid', 1, 128);
+    }
+
+    // Users collection: strict owner read/update without self-elevation of role or verification status.
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isPlatformAdmin();
+
+      allow create: if isOwner(uid)
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.role in ['PATIENT', 'FAMILY_CARER']
+        && request.resource.data.verificationStatus == 'UNVERIFIED'
+        && request.resource.data.countryCode is string
+        && request.resource.data.countryCode.size() == 2
+        && request.resource.data.keys().hasAll([
+          'uid',
+          'email',
+          'role',
+          'countryCode',
+          'verificationStatus',
+          'createdAt',
+          'updatedAt'
+        ]);
+
+      allow update: if (
+        isOwner(uid)
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'uid',
+          'role',
+          'verificationStatus',
+          'workspaceIds'
+        ])
+      ) || isPlatformAdmin();
+
+      allow delete: if isPlatformAdmin();
+    }
+
+    // Multi-tenant customer/partner workspaces (clinics, hospitals, pharmacies, mobility fleets).
+    match /workspaces/{workspaceId} {
+      allow read: if isWorkspaceMember(workspaceId) || isPlatformAdmin();
+      allow create: if isPlatformAdmin();
+      allow update: if isWorkspaceAdmin(workspaceId) || isPlatformAdmin();
+      allow delete: if isPlatformAdmin();
+
+      match /members/{memberUid} {
+        allow read: if isOwner(memberUid)
+          || isWorkspaceMember(workspaceId)
+          || isPlatformAdmin();
+        allow create, update, delete: if isWorkspaceAdmin(workspaceId) || isPlatformAdmin();
+      }
+    }
+
+    // Encrypted patient health record vault metadata: zero public access.
+    match /healthRecords/{recordId} {
+      allow read: if isSignedIn() && (
+        resource.data.patientUid == request.auth.uid
+        || (
+          resource.data.consentedDoctorUids is list
+          && request.auth.uid in resource.data.consentedDoctorUids
+        )
+      );
+
+      allow create: if isSignedIn()
+        && request.resource.data.patientUid == request.auth.uid
+        && request.resource.data.category in [
+          'LAB_RESULT',
+          'PRESCRIPTION',
+          'IMMUNIZATION',
+          'IMAGING',
+          'CLINICAL_SUMMARY'
+        ]
+        && request.resource.data.title is string
+        && request.resource.data.vaultObjectKey is string;
+
+      allow update: if isSignedIn()
+        && resource.data.patientUid == request.auth.uid
+        && request.resource.data.patientUid == resource.data.patientUid;
+
+      allow delete: if isSignedIn() && resource.data.patientUid == request.auth.uid;
+    }
+
+    // Appointments scoped strictly to patient, linked doctor/workspace, or ops/super admin.
+    match /appointments/{appointmentId} {
+      allow read: if isSignedIn() && (
+        resource.data.patientUid == request.auth.uid
+        || resource.data.clinicianUid == request.auth.uid
+        || isWorkspaceMember(resource.data.workspaceId)
+        || isPlatformAdmin()
+      );
+
+      allow create: if isSignedIn()
+        && request.resource.data.patientUid == request.auth.uid
+        && request.resource.data.status == 'REQUESTED';
+
+      allow update: if isSignedIn() && (
+        resource.data.patientUid == request.auth.uid
+        || isWorkspaceMember(resource.data.workspaceId)
+        || isPlatformAdmin()
+      ) && request.resource.data.patientUid == resource.data.patientUid;
+
+      allow delete: if isPlatformAdmin();
+    }
+
+    // Smart pharmacy refill cycles: approved by patient or authorized family carer.
+    match /refillRequests/{refillId} {
+      allow read: if isSignedIn() && (
+        resource.data.patientUid == request.auth.uid
+        || isAuthorizedCarerFor(resource.data.patientUid)
+        || resource.data.clinicianUid == request.auth.uid
+        || isWorkspaceMember(resource.data.workspaceId)
+        || isPlatformAdmin()
+      );
+
+      allow create: if isSignedIn() && (
+        request.resource.data.patientUid == request.auth.uid
+        || isAuthorizedCarerFor(request.resource.data.patientUid)
+      ) && request.resource.data.approvedByUid == request.auth.uid;
+
+      allow update: if isSignedIn() && (
+        resource.data.patientUid == request.auth.uid
+        || isAuthorizedCarerFor(resource.data.patientUid)
+        || isWorkspaceMember(resource.data.workspaceId)
+        || isPlatformAdmin()
+      ) && request.resource.data.patientUid == resource.data.patientUid;
+
+      allow delete: if isPlatformAdmin();
+    }
+
+    // Mobility & helpful-hands dispatch requests (ambulance, wheelchair car, care escort).
+    match /mobilityRequests/{requestId} {
+      allow read: if isSignedIn() && (
+        resource.data.patientUid == request.auth.uid
+        || isAuthorizedCarerFor(resource.data.patientUid)
+        || resource.data.clinicianUid == request.auth.uid
+        || isWorkspaceMember(resource.data.workspaceId)
+        || isPlatformAdmin()
+      );
+
+      allow create: if isSignedIn()
+        && (
+          request.resource.data.patientUid == request.auth.uid
+          || isAuthorizedCarerFor(request.resource.data.patientUid)
+        )
+        && request.resource.data.serviceType in [
+          'AMBULANCE',
+          'WHEELCHAIR_CAR',
+          'HELPFUL_HANDS'
+        ]
+        && request.resource.data.status == 'REQUESTED';
+
+      allow update: if isSignedIn() && (
+        resource.data.patientUid == request.auth.uid
+        || isWorkspaceMember(resource.data.workspaceId)
+        || isPlatformAdmin()
+      ) && request.resource.data.patientUid == resource.data.patientUid;
+
+      allow delete: if isPlatformAdmin();
+    }
+
+    // Government Health & Welfare Schemes: only VERIFIED_OFFICIAL HTTPS records visible to users.
+    match /governmentSchemes/{schemeId} {
+      allow read: if (
+        isSignedIn() && resource.data.reviewStatus == 'VERIFIED_OFFICIAL'
+      ) || isComplianceOrSuperAdmin();
+
+      allow create, update: if isComplianceOrSuperAdmin()
+        && request.resource.data.officialSourceUrl is string
+        && request.resource.data.officialSourceUrl.matches('^https://.*')
+        && request.resource.data.reviewStatus in [
+          'PENDING_REVIEW',
+          'VERIFIED_OFFICIAL',
+          'REJECTED'
+        ];
+
+      allow delete: if isComplianceOrSuperAdmin();
+    }
+
+    // Immutable audit trail: append-only by authenticated actor; readable only by platform admins.
+    match /auditLogs/{logId} {
+      allow read: if isPlatformAdmin();
+      allow create: if isSignedIn()
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.action is string
+        && request.resource.data.resourceType is string;
+      allow update, delete: if false;
+    }
+
+    // ---------------------------------------------------------------
+    // New Multi-Role Clinical Workflow Collections
+    // ---------------------------------------------------------------
+
+    // 1. Daily symptom & wellbeing check-ins (editable/deletable ONLY within 7 days of creation).
+    match /dailyCheckIns/{entryId} {
+      allow read: if isSignedIn() && (
+        resource.data.patientUid == request.auth.uid
+        || isAuthorizedCarerFor(resource.data.patientUid)
+        || isAssignedWorkspaceMember(resource.data, 'workspaceId')
+        || isPlatformAdmin()
+      );
+
+      allow create: if isSignedIn()
+        && isValidDailyCheckIn(request.resource.data)
+        && (
+          request.resource.data.patientUid == request.auth.uid
+          || isAuthorizedCarerFor(request.resource.data.patientUid)
+        )
+        && request.resource.data.createdAt == request.time
+        && (!('createdByUid' in request.resource.data) || request.resource.data.createdByUid == request.auth.uid);
+
+      allow update: if isSignedIn()
+        && isValidDailyCheckIn(request.resource.data)
+        && resource.data.createdAt is timestamp
+        && request.time <= resource.data.createdAt + duration.value(7, 'd')
+        && (
+          resource.data.patientUid == request.auth.uid
+          || isAuthorizedCarerFor(resource.data.patientUid)
+        )
+        && areImmutableFieldsUnchanged(['patientUid', 'createdAt', 'createdByUid']);
+
+      allow delete: if isSignedIn()
+        && resource.data.createdAt is timestamp
+        && request.time <= resource.data.createdAt + duration.value(7, 'd')
+        && (
+          resource.data.patientUid == request.auth.uid
+          || isAuthorizedCarerFor(resource.data.patientUid)
+        );
+    }
+
+    // 2. Interactive 3D body assessment & clinical care cases.
+    match /careCases/{caseId} {
+      allow read: if isSignedIn() && (
+        resource.data.patientUid == request.auth.uid
+        || isAuthorizedCarerFor(resource.data.patientUid)
+        || isAssignedUser(resource.data, 'clinicianUid')
+        || isAssignedUser(resource.data, 'assistantUid')
+        || isAssignedWorkspaceMember(resource.data, 'workspaceId')
+        || isPlatformAdmin()
+      );
+
+      allow create: if isSignedIn()
+        && isValidCareCase(request.resource.data)
+        && (
+          request.resource.data.patientUid == request.auth.uid
+          || isAuthorizedCarerFor(request.resource.data.patientUid)
+        )
+        && (!('createdByUid' in request.resource.data) || request.resource.data.createdByUid == request.auth.uid);
+
+      allow update: if isSignedIn()
+        && isValidCareCase(request.resource.data)
+        && (
+          resource.data.patientUid == request.auth.uid
+          || isAuthorizedCarerFor(resource.data.patientUid)
+          || isAssignedUser(resource.data, 'clinicianUid')
+          || isAssignedUser(resource.data, 'assistantUid')
+          || isAssignedWorkspaceMember(resource.data, 'workspaceId')
+          || isPlatformAdmin()
+        )
+        && request.resource.data.patientUid == resource.data.patientUid
+        && isImmutableCreatedAt();
+
+      allow delete: if isPlatformAdmin();
+    }
+
+    // 3. Clinical prescriptions & pharmacy dispensing workflow.
+    match /prescriptions/{rxId} {
+      allow read: if isSignedIn() && (
+        resource.data.patientUid == request.auth.uid
+        || isAuthorizedCarerFor(resource.data.patientUid)
+        || isAssignedUser(resource.data, 'prescribedByUid')
+        || isAssignedWorkspaceMember(resource.data, 'workspaceId')
+        || isAssignedWorkspaceMember(resource.data, 'pharmacyWorkspaceId')
+        || isPlatformAdmin()
+      );
+
+      allow create: if isSignedIn()
+        && isValidPrescription(request.resource.data)
+        && (
+          isAssignedWorkspaceMember(request.resource.data, 'workspaceId')
+          || currentUserRole() in ['CLINICIAN', 'HOSPITAL_ADMIN', 'SUPER_ADMIN']
+        )
+        && request.resource.data.status == 'PRESCRIBED'
+        && (
+          !('prescribedByUid' in request.resource.data)
+          || request.resource.data.prescribedByUid == request.auth.uid
+          || isPlatformAdmin()
+        );
+
+      allow update: if isSignedIn()
+        && isValidPrescription(request.resource.data)
+        && request.resource.data.patientUid == resource.data.patientUid
+        && isImmutableCreatedAt()
+        && (
+          isPlatformAdmin()
+          || (
+            (
+              isAssignedUser(resource.data, 'prescribedByUid')
+              || isAssignedWorkspaceMember(resource.data, 'workspaceId')
+            )
+            && areImmutableFieldsUnchanged(['patientUid', 'prescribedByUid', 'createdAt'])
+          )
+          || (
+            isAssignedWorkspaceMember(resource.data, 'pharmacyWorkspaceId')
+            && request.resource.data.medicineName == resource.data.medicineName
+            && (
+              (!('prescribedByUid' in resource.data) && !('prescribedByUid' in request.resource.data))
+              || (
+                'prescribedByUid' in resource.data
+                && 'prescribedByUid' in request.resource.data
+                && request.resource.data.prescribedByUid == resource.data.prescribedByUid
+              )
+            )
+            && areImmutableFieldsUnchanged([
+              'patientUid',
+              'medicineName',
+              'prescribedByUid',
+              'dosage',
+              'frequency',
+              'route',
+              'durationDays',
+              'courseDays',
+              'instructions',
+              'workspaceId',
+              'caseId',
+              'createdAt'
+            ])
+          )
+          || (
+            (
+              resource.data.patientUid == request.auth.uid
+              || isAuthorizedCarerFor(resource.data.patientUid)
+            )
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'patientConfirmed',
+              'patientConfirmedAt',
+              'patientConfirmedByUid',
+              'confirmationStatus',
+              'patientFeedback',
+              'adherenceStatus',
+              'sideEffectsReported',
+              'feedbackSubmittedAt',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isPlatformAdmin();
+    }
+
+    // 4. Emergency SOS & unresponsive patient alerts (never deletable; updates limited to dispatch/ack).
+    match /emergencyAlerts/{alertId} {
+      allow read: if isSignedIn() && (
+        resource.data.patientUid == request.auth.uid
+        || isAuthorizedCarerFor(resource.data.patientUid)
+        || isAssignedUser(resource.data, 'clinicianUid')
+        || isAssignedWorkspaceMember(resource.data, 'mobilityWorkspaceId')
+        || isPlatformAdmin()
+      );
+
+      allow create: if isSignedIn()
+        && isValidEmergencyAlert(request.resource.data)
+        && (
+          request.resource.data.patientUid == request.auth.uid
+          || isAuthorizedCarerFor(request.resource.data.patientUid)
+        )
+        && request.resource.data.createdAt == request.time
+        && (!('triggeredByUid' in request.resource.data) || request.resource.data.triggeredByUid == request.auth.uid);
+
+      allow update: if isSignedIn()
+        && isValidEmergencyAlert(request.resource.data)
+        && (
+          isAssignedWorkspaceMember(resource.data, 'mobilityWorkspaceId')
+          || isAssignedUser(resource.data, 'clinicianUid')
+          || isPlatformAdmin()
+        )
+        && request.resource.data.patientUid == resource.data.patientUid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status',
+          'dispatchStatus',
+          'acknowledgedByUid',
+          'acknowledgedAt',
+          'dispatchedAt',
+          'resolvedAt',
+          'dispatchNote',
+          'responderUnit',
+          'etaMinutes',
+          'updatedAt',
+          'updatedByUid'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // 5. Patient food & medicine allergy profiles with explicit consent lists.
+    match /allergyProfiles/{patientUid} {
+      allow read: if isOwner(patientUid)
+        || isAuthorizedCarerFor(patientUid)
+        || (
+          isSignedIn()
+          && 'consentedUids' in resource.data
+          && resource.data.consentedUids is list
+          && request.auth.uid in resource.data.consentedUids
+        )
+        || (
+          hasUserProfile()
+          && 'consentedWorkspaceIds' in resource.data
+          && resource.data.consentedWorkspaceIds is list
+          && currentUserDoc().get('workspaceIds', []) is list
+          && currentUserDoc().get('workspaceIds', []).size() > 0
+          && resource.data.consentedWorkspaceIds.hasAny(currentUserDoc().get('workspaceIds', []))
+          && currentUserRole() in [
+            'CLINICIAN',
+            'CLINICAL_ASSISTANT',
+            'HOSPITAL_ADMIN',
+            'PHARMACY_VENDOR',
+            'SUPER_ADMIN'
+          ]
+        )
+        || isPlatformAdmin();
+
+      allow create: if isSignedIn()
+        && isValidAllergyProfile(request.resource.data, patientUid)
+        && (
+          isOwner(patientUid)
+          || isAuthorizedCarerFor(patientUid)
+          || isPlatformAdmin()
+        );
+
+      allow update: if isSignedIn()
+        && isValidAllergyProfile(request.resource.data, patientUid)
+        && (
+          isOwner(patientUid)
+          || isAuthorizedCarerFor(patientUid)
+          || isPlatformAdmin()
+        )
+        && isImmutableCreatedAt()
+        && (!('patientUid' in resource.data) || request.resource.data.get('patientUid', null) == resource.data.patientUid);
+
+      allow delete: if isPlatformAdmin();
+    }
+
+    // 6. Allied wellness & specialist referrals (physio, psychologist, nutritionist, traditional care).
+    match /wellnessReferrals/{referralId} {
+      allow read: if isSignedIn() && (
+        resource.data.patientUid == request.auth.uid
+        || isAuthorizedCarerFor(resource.data.patientUid)
+        || isAssignedUser(resource.data, 'clinicianUid')
+        || isAssignedWorkspaceMember(resource.data, 'workspaceId')
+        || isPlatformAdmin()
+      );
+
+      allow create: if isSignedIn()
+        && isValidWellnessReferral(request.resource.data)
+        && (
+          (
+            (
+              request.resource.data.patientUid == request.auth.uid
+              || isAuthorizedCarerFor(request.resource.data.patientUid)
+            )
+            && (
+              !hasUserProfile()
+              || currentUserRole() in [
+                'CLINICIAN',
+                'CLINICAL_ASSISTANT',
+                'HOSPITAL_ADMIN',
+                'PATIENT',
+                'FAMILY_CARER',
+                'SUPER_ADMIN'
+              ]
+            )
+          )
+          || (
+            currentUserRole() in [
+              'CLINICIAN',
+              'CLINICAL_ASSISTANT',
+              'HOSPITAL_ADMIN',
+              'SUPER_ADMIN'
+            ]
+            && (
+              !('clinicianUid' in request.resource.data)
+              || request.resource.data.clinicianUid == request.auth.uid
+              || isPlatformAdmin()
+            )
+          )
+          || isPlatformAdmin()
+        );
+
+      allow update: if isSignedIn()
+        && isValidWellnessReferral(request.resource.data)
+        && (
+          isAssignedWorkspaceMember(resource.data, 'workspaceId')
+          || resource.data.patientUid == request.auth.uid
+          || isAuthorizedCarerFor(resource.data.patientUid)
+          || isAssignedUser(resource.data, 'clinicianUid')
+          || isPlatformAdmin()
+        )
+        && request.resource.data.patientUid == resource.data.patientUid
+        && isImmutableCreatedAt();
+
+      allow delete: if isPlatformAdmin();
+    }
+
+    // Default deny everything else.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

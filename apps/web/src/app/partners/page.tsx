@@ -1,221 +1,132 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { Ambulance, Pill, Stethoscope } from 'lucide-react';
+import Link from 'next/link';
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { Ambulance, Pill, Sparkles, Stethoscope } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
-import { fetchApiJson } from '@/lib/api-client';
+import { StepGuide } from '@/components/ui/StepGuide';
+import { AuthGuard, useAuth } from '@/features/auth';
 
-interface PharmacyItem {
-  id: string;
-  name: string;
-  category: string;
-  packSize: string;
-  requiresRx: boolean;
-}
+const PARTNER_WORKSPACES = [
+  {
+    href: '/partner/clinician',
+    title: 'Doctor & Assistant Console',
+    subtitle: 'Review 3D multi-problem reports, check allergies, e-prescribe & manage recovery follow-ups.',
+    icon: Stethoscope,
+    badge: 'Port 3101',
+    bg: 'bg-[#E0F7FD] text-[#00A8E8]',
+  },
+  {
+    href: '/partner/pharmacy',
+    title: 'Pharmacy Fulfillment Console',
+    subtitle: 'Double-check medicine allergies, pack e-prescriptions & coordinate refills.',
+    icon: Pill,
+    badge: 'Port 3102',
+    bg: 'bg-[#FFF5D6] text-[#D97706]',
+  },
+  {
+    href: '/partner/mobility',
+    title: 'Mobility & Silent SOS Dispatch',
+    subtitle: 'Respond to Priority 1 Silent SOS broadcasts, ambulances & wheelchair escorts.',
+    icon: Ambulance,
+    badge: 'Port 3103',
+    bg: 'bg-[#FFEBE8] text-[#F5654A]',
+  },
+  {
+    href: '/partner/wellness',
+    title: 'Psychologist, Yoga & Wellness Clinic',
+    subtitle: 'Receive holistic care referrals and escalate clinical red flags safely.',
+    icon: Sparkles,
+    badge: 'Port 3101',
+    bg: 'bg-[#E6FAEE] text-[#10B981]',
+  },
+];
 
-interface CareNetworkOverviewResponse {
-  familyDoctorSupport: {
-    assignmentSupported: boolean;
-    emergencyAlertHookReady: boolean;
-    simultaneousRefillDoctorAlert: boolean;
-  };
-  pharmacyAndRefillLoop: {
-    supportsRxValidation: boolean;
-    supportsSupplements: boolean;
-    carerApprovalSupported: boolean;
-    onlineOrderPaymentsEnabled: boolean;
-  };
-  mobilityAndHelpfulHands: {
-    supportedTypes: string[];
-    onlineRidePaymentsEnabled: boolean;
-  };
-}
-
-type PartnerView = 'CLINICIAN' | 'PHARMACY_VENDOR' | 'MOBILITY_VENDOR';
-
-export default function PartnerConsolesPage() {
-  const [selectedPortal, setSelectedPortal] = useState<PartnerView>('CLINICIAN');
-  const [overview, setOverview] = useState<CareNetworkOverviewResponse | null>(null);
-  const [pharmacyItems, setPharmacyItems] = useState<PharmacyItem[]>([]);
+function PartnerRouterContent() {
+  const { user } = useAuth();
+  const router = useRouter();
 
   useEffect(() => {
-    let active = true;
-    async function loadPartnerData() {
-      const [overviewRes, pharmacyRes] = await Promise.all([
-        fetchApiJson<CareNetworkOverviewResponse>('/care-network/overview'),
-        fetchApiJson<{ items: PharmacyItem[] }>('/care-network/pharmacy/items'),
-      ]);
-      if (!active) {
-        return;
-      }
-      if (overviewRes) {
-        setOverview(overviewRes);
-      }
-      if (pharmacyRes?.items) {
-        setPharmacyItems(pharmacyRes.items);
-      }
+    if (!user) {
+      return;
     }
-    void loadPartnerData();
-    return () => {
-      active = false;
-    };
-  }, []);
+    if (user.role === 'PHARMACY_VENDOR') {
+      router.replace('/partner/pharmacy');
+    } else if (user.role === 'MOBILITY_VENDOR') {
+      router.replace('/partner/mobility');
+    } else if (user.role === 'WELLNESS_PROVIDER') {
+      router.replace('/partner/wellness');
+    } else if (
+      user.role === 'CLINICIAN' ||
+      user.role === 'CLINICAL_ASSISTANT' ||
+      user.role === 'HOSPITAL_ADMIN'
+    ) {
+      router.replace('/partner/clinician');
+    }
+  }, [router, user]);
 
   return (
-    <AppShell pageTitle="Partner Operations Consoles">
-      <div className="space-y-6">
-        <Card surface="white" padding="lg">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge tone="cyan">Phase 4 Partner Portal</Badge>
-            <Badge tone={overview ? 'green' : 'amber'}>
-              {overview ? 'Connected to Care Network API' : 'Foundation Preview'}
-            </Badge>
-          </div>
-          <h1 className="mt-3 text-2xl font-bold text-brand-deep-blue">
-            Doctor, Pharmacy &amp; Mobility Partner Workspaces
-          </h1>
-          <p className="mt-1 text-sm text-brand-body">
-            Dedicated role-based partner views for Family Doctors, Licensed
-            Pharmacies, and Ambulance / Helpful-Hands Fleet Operators.
-          </p>
+    <div className="space-y-5">
+      <StepGuide
+        heading="Partner Portal Router (Pick Your Workspace)"
+        currentStep={1}
+        steps={[
+          { title: 'Pick Role Console', helperText: 'Each partner uses an isolated workspace.' },
+          { title: 'Verify Patient Safety', helperText: 'Allergies and consent show before actions.' },
+          { title: 'Complete Action', helperText: 'Updates sync live across patient & care teams.' },
+        ]}
+        nextActionTip="Tap your role card below to open your dedicated partner console."
+      />
 
-          <div className="mt-4 flex flex-wrap gap-2">
-            {(
-              [
-                { id: 'CLINICIAN', label: 'Family Doctor & Clinic' },
-                { id: 'PHARMACY_VENDOR', label: 'Pharmacy & Refill Partner' },
-                { id: 'MOBILITY_VENDOR', label: 'Mobility & Helpful Hands' },
-              ] as const
-            ).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setSelectedPortal(tab.id)}
-                className={`rounded-full border px-4 py-2 text-xs font-semibold transition ${
-                  selectedPortal === tab.id
-                    ? 'border-brand-deep-blue bg-brand-deep-blue text-white'
-                    : 'border-brand-border bg-brand-card-tint text-brand-deep-blue hover:bg-brand-light-blue'
-                }`}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {PARTNER_WORKSPACES.map((ws) => {
+          const Icon = ws.icon;
+          return (
+            <Link key={ws.href} href={ws.href} className="block">
+              <Card
+                surface="white"
+                padding="lg"
+                className="h-full space-y-2 border-2 border-brand-border transition hover:-translate-y-0.5 hover:border-[#00A8E8]"
               >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        </Card>
-
-        {selectedPortal === 'CLINICIAN' ? (
-          <Card surface="white" padding="md">
-            <div className="flex items-center gap-2 text-brand-deep-blue">
-              <Stethoscope className="h-5 w-5 text-brand-cyan" />
-              <h2 className="text-base font-bold">
-                Family Doctor &amp; Clinic Notifications Console
-              </h2>
-            </div>
-            <p className="mt-2 text-xs leading-relaxed text-brand-body">
-              Clinicians view consented patient appointments, receive simultaneous
-              alerts whenever a patient or carer approves a medication refill, and
-              respond to Family Doctor Emergency SOS alerts.
-            </p>
-            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className="rounded-brand bg-brand-light-blue p-3.5">
-                <p className="text-xs font-bold text-brand-deep-blue">
-                  Family Doctor Link
-                </p>
-                <p className="mt-1 text-xs text-brand-body">
-                  {overview?.familyDoctorSupport.assignmentSupported
-                    ? 'Active in API'
-                    : 'Ready in schema'}
-                </p>
-              </div>
-              <div className="rounded-brand bg-brand-light-blue p-3.5">
-                <p className="text-xs font-bold text-brand-deep-blue">
-                  Refill Doctor Alerts
-                </p>
-                <p className="mt-1 text-xs text-brand-body">
-                  Simultaneous alert on patient/carer refill approval
-                </p>
-              </div>
-              <div className="rounded-brand bg-brand-light-blue p-3.5">
-                <p className="text-xs font-bold text-brand-deep-blue">
-                  Emergency SOS Hook
-                </p>
-                <p className="mt-1 text-xs text-brand-body">
-                  Links urgent alerts with mobility dispatch
-                </p>
-              </div>
-            </div>
-          </Card>
-        ) : null}
-
-        {selectedPortal === 'PHARMACY_VENDOR' ? (
-          <Card surface="white" padding="md">
-            <div className="flex items-center gap-2 text-brand-deep-blue">
-              <Pill className="h-5 w-5 text-brand-green" />
-              <h2 className="text-base font-bold">
-                Pharmacy &amp; Supplement Fulfillment Console
-              </h2>
-            </div>
-            <p className="mt-2 text-xs leading-relaxed text-brand-body">
-              Licensed pharmacies validate digital prescriptions, process patient or
-              carer-approved refills, and fulfill online supplement deliveries.
-            </p>
-            <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
-              {(pharmacyItems.length > 0
-                ? pharmacyItems
-                : [
-                    {
-                      id: 'rx-1',
-                      name: 'Prescription Refill Fulfillment',
-                      category: 'Prescription Refill Item',
-                      packSize: '30-Day Supply',
-                      requiresRx: true,
-                    },
-                    {
-                      id: 'otc-1',
-                      name: 'OTC Wellness Supplements',
-                      category: 'OTC Supplement',
-                      packSize: 'Catalog Ready',
-                      requiresRx: false,
-                    },
-                  ]
-              ).map((item) => (
-                <div
-                  key={item.id}
-                  className="rounded-brand border border-brand-border bg-brand-card-tint p-3.5"
-                >
-                  <Badge tone={item.requiresRx ? 'amber' : 'green'}>
-                    {item.requiresRx ? 'Rx Required' : 'OTC Supplement'}
-                  </Badge>
-                  <p className="mt-2 text-xs font-bold text-brand-deep-blue">
-                    {item.name}
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-brand-muted">
-                    {item.packSize}
-                  </p>
+                <div className="flex items-center justify-between gap-2">
+                  <span className={`inline-flex h-11 w-11 items-center justify-center rounded-2xl ${ws.bg}`}>
+                    <Icon className="h-6 w-6" />
+                  </span>
+                  <Badge tone="blue">{ws.badge}</Badge>
                 </div>
-              ))}
-            </div>
-          </Card>
-        ) : null}
-
-        {selectedPortal === 'MOBILITY_VENDOR' ? (
-          <Card surface="white" padding="md">
-            <div className="flex items-center gap-2 text-brand-deep-blue">
-              <Ambulance className="h-5 w-5 text-brand-amber" />
-              <h2 className="text-base font-bold">
-                Mobility, Ambulance &amp; Helpful-Hands Dispatch Console
-              </h2>
-            </div>
-            <p className="mt-2 text-xs leading-relaxed text-brand-body">
-              Fleet partners manage Ambulances (`AMBULANCE`), Wheelchair/Medical Cars
-              (`WHEELCHAIR_CAR`), and Care Escorts (`HELPFUL_HANDS`) with Family
-              Doctor notification hooks.
-            </p>
-          </Card>
-        ) : null}
+                <h2 className="text-base font-bold text-brand-deep-blue">{ws.title}</h2>
+                <p className="text-xs text-brand-body">{ws.subtitle}</p>
+              </Card>
+            </Link>
+          );
+        })}
       </div>
+    </div>
+  );
+}
+
+export default function PartnerConsolesPage() {
+  return (
+    <AppShell pageTitle="Partner Operations Consoles">
+      <AuthGuard
+        allowedRoles={[
+          'CLINICIAN',
+          'CLINICAL_ASSISTANT',
+          'HOSPITAL_ADMIN',
+          'PHARMACY_VENDOR',
+          'MOBILITY_VENDOR',
+          'WELLNESS_PROVIDER',
+          'SUPER_ADMIN',
+          'OPS_ADMIN',
+        ]}
+        sectionLabel="Partner Operations Consoles"
+        loginHref="/partner/clinician/login"
+      >
+        <PartnerRouterContent />
+      </AuthGuard>
     </AppShell>
   );
 }

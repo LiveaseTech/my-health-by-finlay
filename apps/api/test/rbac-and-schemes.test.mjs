@@ -23,10 +23,12 @@ import { PLATFORM_ROLES_REGISTRY, RolesGuard } from '../dist/rbac/roles.js';
 import { RecordsController } from '../dist/records/records.module.js';
 import { SchemesService } from '../dist/schemes/schemes.service.js';
 
-test('PLATFORM_ROLES_REGISTRY defines all 15 distinct RBAC roles', () => {
-  assert.equal(PLATFORM_ROLES_REGISTRY.length, 15);
+test('PLATFORM_ROLES_REGISTRY defines all 17 distinct RBAC roles including Assistant and Wellness', () => {
+  assert.equal(PLATFORM_ROLES_REGISTRY.length, 17);
   const unique = new Set(PLATFORM_ROLES_REGISTRY.map((entry) => entry.role));
-  assert.equal(unique.size, 15);
+  assert.equal(unique.size, 17);
+  assert.equal(unique.has(PlatformRole.CLINICAL_ASSISTANT), true);
+  assert.equal(unique.has(PlatformRole.WELLNESS_PROVIDER), true);
 });
 
 test('RolesGuard fails closed when session role is missing or unauthorized', () => {

@@ -3,6 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter, type Href } from 'expo-router';
 import React from 'react';
 import {
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -15,15 +16,27 @@ import { BrandLogo } from '../../src/components/BrandLogo';
 import { Card } from '../../src/components/Card';
 import { useCareState } from '../../src/context/CareStateContext';
 import { MOBILE_DASHBOARD_FEATURES } from '../../src/data/globalConfig';
+import { getStrings } from '../../src/i18n/translations';
 import {
   MOBILE_QUICK_PILLARS,
   TILE_ROUTE_MAP,
 } from '../../src/data/servicesCatalog';
 import { mobileTheme } from '../../src/theme/theme';
 
+const ROLE_ROUTE_MAP: Record<string, { label: string; route: string }> = {
+  FAMILY_CARER: { label: 'Open Caregiver Multi-Patient Hub', route: '/roles/caregiver' },
+  CLINICIAN: { label: 'Open Doctor & Assistant Console', route: '/roles/clinician' },
+  CLINICAL_ASSISTANT: { label: 'Open Assistant Follow-Up Console', route: '/roles/clinician' },
+  PHARMACY_VENDOR: { label: 'Open Pharmacy Fulfillment Queue', route: '/roles/pharmacy' },
+  MOBILITY_VENDOR: { label: 'Open Mobility & SOS Dispatch', route: '/roles/mobility' },
+  WELLNESS_PROVIDER: { label: 'Open Wellness Clinic Console', route: '/roles/wellness' },
+};
+
 export default function MobileHomeScreen() {
   const router = useRouter();
-  const { countryCode, assignedFamilyDoctor, refillApproved } = useCareState();
+  const { locale, countryCode, assignedFamilyDoctor, refillApproved, activeRole } = useCareState();
+  const strings = getStrings(locale);
+  const roleShortcut = ROLE_ROUTE_MAP[activeRole];
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
@@ -60,6 +73,30 @@ export default function MobileHomeScreen() {
             Your global health hub for records, appointments, family care,
             pharmacy refills, mobility support, and local welfare schemes.
           </Text>
+          {roleShortcut ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push(roleShortcut.route as Href)}
+              style={{
+                marginTop: 6,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                backgroundColor: '#0D47A1',
+                borderRadius: 16,
+                paddingHorizontal: 14,
+                paddingVertical: 12,
+              }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                <MaterialCommunityIcons name="briefcase-account" size={22} color="#FFFFFF" />
+                <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 13 }}>
+                  {roleShortcut.label}
+                </Text>
+              </View>
+              <MaterialCommunityIcons name="chevron-right" size={22} color="#FFFFFF" />
+            </Pressable>
+          ) : null}
           {assignedFamilyDoctor ? (
             <View style={styles.familyDocChip}>
               <MaterialCommunityIcons
@@ -72,6 +109,95 @@ export default function MobileHomeScreen() {
               </Text>
             </View>
           ) : null}
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/services/daily-checkin' as Href)}
+            style={{
+              marginTop: 6,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              backgroundColor: '#10B981',
+              borderRadius: 16,
+              paddingHorizontal: 14,
+              paddingVertical: 12,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+              <MaterialCommunityIcons name="heart-pulse" size={24} color="#FFFFFF" />
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 14 }}>
+                  #1 {strings.dailyCheckTitle}
+                </Text>
+                <Text style={{ color: '#E6FAEE', fontSize: 11, fontWeight: '600' }}>
+                  Symptoms (Medical or Not) • Food &amp; Medicine Allergies
+                </Text>
+              </View>
+            </View>
+            <MaterialCommunityIcons name="chevron-right" size={22} color="#FFFFFF" />
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/services/body-check' as Href)}
+            style={{
+              marginTop: 6,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              backgroundColor: '#061329',
+              borderRadius: 16,
+              borderWidth: 2,
+              borderColor: '#38BDF8',
+              paddingHorizontal: 12,
+              paddingVertical: 10,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+              <Image
+                source={require('../../assets/anatomy/body-holo.jpg')}
+                style={{ width: 46, height: 46, borderRadius: 10 }}
+                resizeMode="cover"
+              />
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 14 }}>
+                  {strings.bodyCheckTitle} (Zoom &amp; 360°)
+                </Text>
+                <Text style={{ color: '#38BDF8', fontSize: 11, fontWeight: '600' }}>
+                  {strings.tapPainSpot}
+                </Text>
+              </View>
+            </View>
+            <MaterialCommunityIcons name="chevron-right" size={22} color="#38BDF8" />
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/services/family-doctor' as Href)}
+            style={{
+              marginTop: 6,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              backgroundColor: '#E8F8FE',
+              borderRadius: 16,
+              borderWidth: 1.5,
+              borderColor: '#00A8E8',
+              paddingHorizontal: 14,
+              paddingVertical: 10,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+              <MaterialCommunityIcons name="map-marker-radius" size={22} color="#0D47A1" />
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: '#0D47A1', fontWeight: '700', fontSize: 13 }}>
+                  Find Nearby Available Doctors
+                </Text>
+                <Text style={{ color: '#0369A1', fontSize: 11, fontWeight: '600' }}>
+                  Search clinic, specialty, distance &amp; video slot
+                </Text>
+              </View>
+            </View>
+            <MaterialCommunityIcons name="chevron-right" size={22} color="#0D47A1" />
+          </Pressable>
         </Card>
 
         {/* 6 Colourful Feature Cards */}
