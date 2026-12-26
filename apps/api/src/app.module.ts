@@ -13,6 +13,7 @@ import { IdentityModule } from './identity/identity.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { RecordsModule } from './records/records.module';
 import { SchemesModule } from './schemes/schemes.module';
+import { SecurityModule } from './security/security.module';
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { SchemesModule } from './schemes/schemes.module';
       load: [loadAppConfig],
     }),
     PrismaModule,
+    SecurityModule,
     AuditModule,
     AuthModule,
     IdentityModule,
