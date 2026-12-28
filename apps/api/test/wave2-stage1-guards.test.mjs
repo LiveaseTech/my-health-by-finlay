@@ -19,6 +19,7 @@ import { AuthVerificationService } from '../dist/auth/auth-verification.service.
 import { FirebaseAuthGuard } from '../dist/auth/firebase-auth.guard.js';
 import { BillingController } from '../dist/billing/billing.controller.js';
 import { CareNetworkController } from '../dist/care-network/care-network.controller.js';
+import { LiveWorkflowsController } from '../dist/care-network/live-workflows.controller.js';
 import { FamilyController } from '../dist/family/family.module.js';
 import { GovernanceController } from '../dist/governance/governance.controller.js';
 import { HealthController } from '../dist/health/health.controller.js';
@@ -139,7 +140,7 @@ test('Wave 2 Stage 1: RolesGuard is default-deny on unclassified routes and enfo
   );
 });
 
-test('Wave 2 Stage 1: all 27 API endpoints have exactly one explicit security classification', () => {
+test('Wave 2 Stage 1: all 35 API endpoints have exactly one explicit security classification', () => {
   const reflector = new Reflector();
   const allRoutes = [
     [HealthController, 'getHealth'],
@@ -169,9 +170,17 @@ test('Wave 2 Stage 1: all 27 API endpoints have exactly one explicit security cl
     [CareNetworkController, 'approveRefill'],
     [CareNetworkController, 'assignFamilyDoctor'],
     [CareNetworkController, 'requestMobilityDispatch'],
+    [LiveWorkflowsController, 'listAppointments'],
+    [LiveWorkflowsController, 'createAppointment'],
+    [LiveWorkflowsController, 'transitionAppointmentStatus'],
+    [LiveWorkflowsController, 'listFulfilments'],
+    [LiveWorkflowsController, 'transitionFulfilmentStatus'],
+    [LiveWorkflowsController, 'listMobilityOrders'],
+    [LiveWorkflowsController, 'createMobilityOrder'],
+    [LiveWorkflowsController, 'transitionMobilityOrderStatus'],
   ];
 
-  assert.equal(allRoutes.length, 27);
+  assert.equal(allRoutes.length, 35);
   let pubCount = 0;
   let selfCount = 0;
   let roleCount = 0;
@@ -201,6 +210,6 @@ test('Wave 2 Stage 1: all 27 API endpoints have exactly one explicit security cl
 
   assert.equal(pubCount, 10);
   assert.equal(selfCount, 1);
-  assert.equal(roleCount, 5);
+  assert.equal(roleCount, 13);
   assert.equal(tempDisabledCount, 11);
 });
