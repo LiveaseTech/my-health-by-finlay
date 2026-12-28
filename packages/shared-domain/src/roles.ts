@@ -31,6 +31,12 @@ export const CANONICAL_PERMISSIONS = [
   'PATIENT_VAULT_READ_OWN',
   'PATIENT_VAULT_WRITE_OWN',
   'CAREGIVER_CONSENT_MANAGE',
+  'CAREGIVER_DELEGATED_READ',
+  'CAREGIVER_CHECKIN_SUBMIT',
+  'CAREGIVER_APPOINTMENT_MANAGE',
+  'CAREGIVER_MED_REMINDER_VIEW',
+  'CAREGIVER_MOBILITY_REQUEST',
+  'CAREGIVER_SOS_TRIGGER',
   'CLINICAL_CHART_READ',
   'CLINICAL_ASSESSMENT_WRITE',
   'CLINICAL_PRESCRIPTION_SIGN',
@@ -270,11 +276,18 @@ export const CANONICAL_ROLE_CATALOGUE: readonly CanonicalRoleMetadata[] = [
     group: 'END_USER',
     title: 'Authorized Family Carer / Guardian',
     responsibilities:
-      'Supports dependent check-ins, refill approvals, and caregiver-initiated SOS within active patient consent.',
+      'Supports dependent check-ins, authorised appointments, medication reminder viewing, non-clinical mobility requests, and manual SOS triggers within active patient consent.',
     dataAccessPolicy:
-      'Scoped strictly to active non-revoked ConsentRecord boundaries; access ends immediately upon revocation.',
-    defaultClinicalChartAccess: true,
-    defaultPermissions: ['PATIENT_VAULT_READ_OWN'],
+      'Scoped strictly to active non-revoked ConsentRecord boundaries using dedicated delegated permissions; never reuses PATIENT_VAULT_READ_OWN; access fails closed immediately upon expiry or revocation.',
+    defaultClinicalChartAccess: false,
+    defaultPermissions: [
+      'CAREGIVER_DELEGATED_READ',
+      'CAREGIVER_CHECKIN_SUBMIT',
+      'CAREGIVER_APPOINTMENT_MANAGE',
+      'CAREGIVER_MED_REMINDER_VIEW',
+      'CAREGIVER_MOBILITY_REQUEST',
+      'CAREGIVER_SOS_TRIGGER',
+    ],
   },
 ] as const;
 

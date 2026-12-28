@@ -34,20 +34,29 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="insights"
+        name="daily-care"
         options={{
-          title: 'Insights',
+          title: 'Daily Care',
           tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="chart-box" size={size} color={color} />
+            <MaterialCommunityIcons name="heart-pulse" size={size} color={color} />
           ),
         }}
       />
       <Tabs.Screen
-        name="health-tips"
+        name="records"
         options={{
-          title: 'Health Tips',
+          title: 'Records',
           tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="heart-pulse" size={size} color={color} />
+            <MaterialCommunityIcons name="file-document-outline" size={size} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="caregiver"
+        options={{
+          title: 'Caregiver',
+          tabBarIcon: ({ color, size }) => (
+            <MaterialCommunityIcons name="account-heart-outline" size={size} color={color} />
           ),
         }}
       />
@@ -58,6 +67,18 @@ export default function TabsLayout() {
           tabBarIcon: ({ color, size }) => (
             <MaterialCommunityIcons name="menu" size={size} color={color} />
           ),
+        }}
+      />
+      <Tabs.Screen
+        name="insights"
+        options={{
+          href: null,
+        }}
+      />
+      <Tabs.Screen
+        name="health-tips"
+        options={{
+          href: null,
         }}
       />
     </Tabs>
