@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { PlatformRole } from '@prisma/client';
 import { AuditService } from '../audit/audit.service';
+import { Public } from '../auth/auth.decorators';
 import { RequireRoles, RolesGuard } from '../rbac/roles';
 import {
   ReviewSchemeDecisionDto,
@@ -25,6 +26,7 @@ export class SchemesController {
   ) {}
 
   @Get()
+  @Public()
   async listVerifiedSchemes(@Query('countryCode') countryCode?: string) {
     const schemes = await this.schemesService.listVerifiedSchemes(countryCode);
     this.auditService.recordEvent({

@@ -8,6 +8,7 @@ import {
   MinLength,
 } from 'class-validator';
 import { AuditService } from '../audit/audit.service';
+import { TempDisabledPendingPersistence } from '../auth/auth.decorators';
 
 export class CreateRecordMetadataDto {
   @IsEnum(RecordCategory)
@@ -40,6 +41,7 @@ export class RecordsController {
   constructor(private readonly auditService: AuditService) {}
 
   @Get()
+  @TempDisabledPendingPersistence()
   listRecords(@Query('category') category?: RecordCategory) {
     this.auditService.recordEvent({
       action: 'HEALTH_RECORD_METADATA_LISTED',
@@ -60,6 +62,7 @@ export class RecordsController {
   }
 
   @Post('upload-intent')
+  @TempDisabledPendingPersistence()
   createEncryptedUploadIntent(@Body() body: CreateRecordMetadataDto) {
     const id = `rec-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     const record: HealthRecordMetadataSummary = {

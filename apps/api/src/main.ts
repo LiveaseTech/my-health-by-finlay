@@ -2,8 +2,10 @@ import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NextFunction, Request, Response } from 'express';
 import { AppModule } from './app.module';
+import { loadAppConfig } from './config/app.config';
 
 async function bootstrap(): Promise<void> {
+  const config = loadAppConfig();
   const app = await NestFactory.create(AppModule);
 
   const expressInstance = app.getHttpAdapter().getInstance() as {
@@ -22,7 +24,7 @@ async function bootstrap(): Promise<void> {
 
   app.setGlobalPrefix('api/v1');
   app.enableCors({
-    origin: process.env.CORS_ORIGIN ?? 'http://localhost:3000',
+    origin: config.corsOrigin,
     credentials: true,
   });
   app.useGlobalPipes(
@@ -33,8 +35,7 @@ async function bootstrap(): Promise<void> {
     }),
   );
 
-  const port = Number(process.env.API_PORT ?? 4000);
-  await app.listen(port);
+  await app.listen(config.port);
 }
 
 void bootstrap();

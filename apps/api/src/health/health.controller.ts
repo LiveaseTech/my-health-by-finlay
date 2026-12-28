@@ -4,6 +4,7 @@ import {
   Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { Public } from '../auth/auth.decorators';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Controller('health')
@@ -11,6 +12,7 @@ export class HealthController {
   constructor(@Optional() private readonly prisma?: PrismaService) {}
 
   @Get()
+  @Public()
   getHealth() {
     return {
       status: 'ok',
@@ -28,6 +30,7 @@ export class HealthController {
    * Never exposes connection strings, credentials, or internal stack traces.
    */
   @Get('ready')
+  @Public()
   async getReadiness() {
     let databaseStatus: 'ok' | 'unconfigured' | 'unavailable' = 'unconfigured';
 

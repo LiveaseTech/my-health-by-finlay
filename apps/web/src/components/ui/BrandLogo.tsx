@@ -21,13 +21,13 @@ const VARIANT_META: Record<
   horizontal: {
     src: '/brand/my-health-logo.jpg',
     width: 196,
-    height: 68,
+    height: 70,
     alt: 'My Health by Finlay',
   },
   stacked: {
     src: '/brand/my-health-logo.jpg',
     width: 220,
-    height: 76,
+    height: 78,
     alt: 'My Health by Finlay',
   },
 };

@@ -217,9 +217,9 @@ export const CANONICAL_ROLE_CATALOGUE: readonly CanonicalRoleMetadata[] = [
     group: 'HEALTHCARE_PARTNER',
     title: 'Mobility & Helpful-Hands Vendor',
     responsibilities:
-      'Operates ambulances, wheelchair vehicles, and care escorts; updates dispatch availability and arrival status.',
+      'Operates non-clinical wheelchair vehicles, clinic escorts, and helpful-hands assistance; updates logistics availability and arrival status. Does not dispatch ambulances or emergency medical services.',
     dataAccessPolicy:
-      'Scoped strictly to pickup/destination logistics and mobility dispatch state; zero medical PHI.',
+      'Scoped strictly to pickup/destination logistics, neutral mobility tags, and dispatch state; zero medical PHI.',
     defaultClinicalChartAccess: false,
     defaultPermissions: ['MOBILITY_DISPATCH_MANAGE'],
   },
@@ -230,8 +230,8 @@ export const CANONICAL_ROLE_CATALOGUE: readonly CanonicalRoleMetadata[] = [
     responsibilities:
       'Conducts physiotherapy, nutrition, fitness, or psychology referrals with safe clinician escalation.',
     dataAccessPolicy:
-      'Scoped strictly to explicit wellness referrals and patient-shared summary context.',
-    defaultClinicalChartAccess: true,
+      'Scoped strictly to explicitly authorised referral information and patient-shared wellness summary context; zero default clinical-chart access.',
+    defaultClinicalChartAccess: false,
     defaultPermissions: ['WELLNESS_REFERRAL_MANAGE'],
   },
   {

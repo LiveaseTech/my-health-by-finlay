@@ -14,14 +14,34 @@ const montserrat = Montserrat({
   display: 'swap',
 });
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://myhealthbyfinlay.com';
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: 'My Health by Finlay',
   description:
     'Simple, visual global health companion for 3D symptom checks, daily health tracking, records, and doctor follow-ups.',
   manifest: '/manifest.webmanifest',
+  alternates: {
+    canonical: '/',
+  },
+  openGraph: {
+    type: 'website',
+    siteName: 'My Health by Finlay',
+    title: 'My Health by Finlay',
+    description:
+      'Patient-owned health records, low-effort symptom checks, and calm daily care coordination.',
+    url: '/',
+  },
+  twitter: {
+    card: 'summary',
+    title: 'My Health by Finlay',
+    description:
+      'Patient-owned health records, low-effort symptom checks, and calm daily care coordination.',
+  },
   icons: {
-    icon: '/brand/app-icon.png',
-    apple: '/brand/app-icon.png',
+    icon: '/brand/my-health-icon.jpg',
+    apple: '/brand/my-health-icon.jpg',
   },
 };
 

@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { MobilityServiceType } from '@prisma/client';
 import { AuditService } from '../audit/audit.service';
+import { TempDisabledPendingPersistence } from '../auth/auth.decorators';
 import {
   ApproveRefillDto,
   AssignFamilyDoctorDto,
@@ -16,6 +17,7 @@ export class CareNetworkController {
   ) {}
 
   @Get('overview')
+  @TempDisabledPendingPersistence()
   getCareNetworkOverview() {
     this.auditService.recordEvent({
       action: 'CARE_NETWORK_OVERVIEW_READ',
@@ -47,6 +49,7 @@ export class CareNetworkController {
   }
 
   @Get('pharmacy/items')
+  @TempDisabledPendingPersistence()
   listPharmacyItems(@Query('q') query?: string) {
     const items = this.careNetworkService.listPharmacyItems(query);
     return {
@@ -57,6 +60,7 @@ export class CareNetworkController {
   }
 
   @Post('pharmacy/refills/approve')
+  @TempDisabledPendingPersistence()
   approveRefill(@Body() body: ApproveRefillDto) {
     const dispatch = this.careNetworkService.approveRefill(body);
     this.auditService.recordEvent({
@@ -72,6 +76,7 @@ export class CareNetworkController {
   }
 
   @Post('family-doctor')
+  @TempDisabledPendingPersistence()
   assignFamilyDoctor(@Body() body: AssignFamilyDoctorDto) {
     this.auditService.recordEvent({
       action: 'FAMILY_DOCTOR_ASSIGNED',
@@ -92,6 +97,7 @@ export class CareNetworkController {
   }
 
   @Post('mobility/requests')
+  @TempDisabledPendingPersistence()
   requestMobilityDispatch(@Body() body: CreateMobilityRequestDto) {
     const requestRecord = this.careNetworkService.createMobilityDispatch(body);
     this.auditService.recordEvent({

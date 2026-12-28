@@ -1,5 +1,6 @@
 import { Controller, Get } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
+import { Public } from '../auth/auth.decorators';
 import { PLATFORM_ROLES_REGISTRY } from '../rbac/roles';
 
 @Controller('governance')
@@ -7,6 +8,7 @@ export class GovernanceController {
   constructor(private readonly auditService: AuditService) {}
 
   @Get('roles')
+  @Public()
   listGovernanceRoles() {
     this.auditService.recordEvent({
       action: 'GOVERNANCE_ROLES_LISTED',

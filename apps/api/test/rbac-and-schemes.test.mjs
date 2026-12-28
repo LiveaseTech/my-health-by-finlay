@@ -17,6 +17,7 @@ import {
 import { AppointmentsController } from '../dist/appointments/appointments.module.js';
 import { AuditService } from '../dist/audit/audit.service.js';
 import { AuthController } from '../dist/auth/auth.controller.js';
+import { AuthVerificationService } from '../dist/auth/auth-verification.service.js';
 import { CareNetworkService } from '../dist/care-network/care-network.service.js';
 import { FamilyController } from '../dist/family/family.module.js';
 import { PLATFORM_ROLES_REGISTRY, RolesGuard } from '../dist/rbac/roles.js';
@@ -34,6 +35,7 @@ test('PLATFORM_ROLES_REGISTRY defines all 18 distinct RBAC roles including Assis
 
 test('RolesGuard fails closed when session role is missing or unauthorized', () => {
   const reflector = {
+    get: () => undefined,
     getAllAndOverride: () => [PlatformRole.SUPER_ADMIN, PlatformRole.COMPLIANCE_ADMIN],
   };
   const guard = new RolesGuard(reflector);
@@ -157,11 +159,17 @@ test('CareNetworkService handles pharmacy refills with simultaneous doctor notif
   assert.equal(dispatch.status, 'REQUESTED');
 });
 
-test('Auth, Records, Appointments, and Family controllers enforce security and zero fabricated PHI', () => {
+test('Auth, Records, Appointments, and Family controllers enforce security and zero fabricated PHI', async () => {
   const auditService = new AuditService();
-  const authController = new AuthController(auditService);
-  assert.throws(() => authController.getSession({}), UnauthorizedException);
-  const session = authController.getSession({
+  const authVerification = new AuthVerificationService();
+  const authController = new AuthController(auditService, authVerification);
+  await assert.rejects(() => authController.getSession({ headers: {} }), UnauthorizedException);
+  await assert.rejects(
+    () => authController.getSession({ headers: { authorization: 'Bearer unverified.jwt.token' } }),
+    UnauthorizedException,
+  );
+  const session = await authController.getSession({
+    headers: {},
     user: { id: 'usr-1', role: PlatformRole.PATIENT, countryCode: 'GB' },
   });
   assert.equal(session.authenticated, true);

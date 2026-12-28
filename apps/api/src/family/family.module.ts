@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Module, Post } from '@nestjs/common';
 import { IsBoolean, IsString, MaxLength, MinLength } from 'class-validator';
 import { AuditService } from '../audit/audit.service';
+import { TempDisabledPendingPersistence } from '../auth/auth.decorators';
 
 export class CreateFamilyMemberDto {
   @IsString()
@@ -38,6 +39,7 @@ export class FamilyController {
   constructor(private readonly auditService: AuditService) {}
 
   @Get()
+  @TempDisabledPendingPersistence()
   listFamilyMembers() {
     this.auditService.recordEvent({
       action: 'FAMILY_MEMBERS_LISTED',
@@ -50,6 +52,7 @@ export class FamilyController {
   }
 
   @Post()
+  @TempDisabledPendingPersistence()
   addFamilyMember(@Body() body: CreateFamilyMemberDto) {
     const member: FamilyMemberSummary = {
       id: `fam-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,

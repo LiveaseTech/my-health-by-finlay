@@ -1,4 +1,5 @@
 import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
+import { Public } from '../auth/auth.decorators';
 
 /**
  * Launch & future monetization roadmap metadata.
@@ -7,6 +8,7 @@ import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
 @Controller('billing')
 export class BillingController {
   @Get('status')
+  @Public()
   getBillingStatus() {
     return {
       launchMode: 'FREE_FOR_ALL_USERS',
@@ -17,6 +19,7 @@ export class BillingController {
   }
 
   @Get('plans')
+  @Public()
   getMonetizationRoadmap() {
     return {
       activeAtLaunch: 'GLOBAL_FREE_LAUNCH',
@@ -68,6 +71,7 @@ export class BillingController {
   }
 
   @Get('checkout-session')
+  @Public()
   getCheckoutDisabled() {
     throw new ServiceUnavailableException(
       'Payment collection is disabled during free global launch.',

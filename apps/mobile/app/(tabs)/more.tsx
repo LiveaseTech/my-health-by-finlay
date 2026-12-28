@@ -227,7 +227,7 @@ export default function MoreScreen() {
         </Card>
 
         <Card surface="white" style={styles.card}>
-          <Text style={styles.sectionHeading}>Platform Roles &amp; Governance (17 Roles)</Text>
+          <Text style={styles.sectionHeading}>Platform Roles &amp; Governance (18 Roles)</Text>
           <Text style={styles.bodyText}>
             Strict Role-Based Access Control separates patient records, healthcare
             partners, business admins, and engineering teams. All retention and

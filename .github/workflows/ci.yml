@@ -1,0 +1,55 @@
+name: CI Quality & Security Gates
+
+on:
+  push:
+    branches: [main, 'feat/**']
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck shared-domain
+        run: npm run typecheck --workspace=@finlay/shared-domain
+
+      - name: Typecheck & build API
+        run: |
+          npm run typecheck --workspace=@finlay/api
+          npm run build --workspace=@finlay/api
+          npm run lint --workspace=@finlay/api
+
+      - name: Run API unit & security guard tests
+        working-directory: apps/api
+        run: |
+          node --test \
+            test/p0-01-firebase-verifier.test.mjs \
+            test/rbac-and-schemes.test.mjs \
+            test/wave1-security-and-parity.test.mjs \
+            test/wave2-stage1-guards.test.mjs
+
+      - name: Typecheck mobile & run M1A emergency-safety regression tests
+        run: |
+          npm run typecheck --workspace=@finlay/mobile
+          node --test apps/mobile/tests/emergency-safety.test.mjs
+
+      - name: Typecheck, lint & build web
+        run: |
+          npm run typecheck --workspace=@finlay/web
+          npm run lint --workspace=@finlay/web
+          npm run build --workspace=@finlay/web

@@ -9,9 +9,9 @@
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "/brand/app-icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/brand/my-health-icon.jpg",
+      "sizes": "3088x3088",
+      "type": "image/jpeg",
       "purpose": "any maskable"
     }
   ]

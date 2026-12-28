@@ -271,8 +271,8 @@ export const GOVERNANCE_GROUPS = [
     roles: 'Lead Architect • Backend/Security Engineer • Mobile/Web Developer • DevOps/SRE (company-owned encrypted backups; zero secret PHI copying)',
   },
   {
-    group: 'Healthcare & Service Partners (4 Roles)',
-    roles: 'Family Doctor / Clinician • Clinic / Hospital Admin • Pharmacy Vendor • Mobility & Helpful-Hands Vendor',
+    group: 'Healthcare & Service Partners (7 Roles)',
+    roles: 'Family Doctor / Clinician • Doctor Assistant / Nurse Coordinator • Clinic / Hospital Admin • Pharmacy Vendor • Mobility & Helpful-Hands Vendor • Wellness, Psychology & Allied Provider • Independent Solo Practitioner',
   },
   {
     group: 'End-Users / Citizens (2 Roles)',

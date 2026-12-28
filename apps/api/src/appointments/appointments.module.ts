@@ -8,6 +8,7 @@ import {
   MinLength,
 } from 'class-validator';
 import { AuditService } from '../audit/audit.service';
+import { TempDisabledPendingPersistence } from '../auth/auth.decorators';
 
 export class CreateAppointmentDto {
   @IsString()
@@ -52,6 +53,7 @@ export class AppointmentsController {
   constructor(private readonly auditService: AuditService) {}
 
   @Get()
+  @TempDisabledPendingPersistence()
   listAppointments() {
     this.auditService.recordEvent({
       action: 'APPOINTMENTS_LISTED',
@@ -64,6 +66,7 @@ export class AppointmentsController {
   }
 
   @Post()
+  @TempDisabledPendingPersistence()
   requestAppointment(@Body() body: CreateAppointmentDto) {
     const record: AppointmentSummary = {
       id: `apt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,

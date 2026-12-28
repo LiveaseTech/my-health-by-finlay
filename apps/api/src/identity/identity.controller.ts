@@ -1,5 +1,6 @@
 import { Controller, Get, Param } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
+import { Public } from '../auth/auth.decorators';
 import { IdentityService } from './identity.service';
 
 @Controller('identity')
@@ -10,6 +11,7 @@ export class IdentityController {
   ) {}
 
   @Get('countries')
+  @Public()
   listCountries() {
     this.auditService.recordEvent({
       action: 'IDENTITY_COUNTRIES_LISTED',
@@ -23,6 +25,7 @@ export class IdentityController {
   }
 
   @Get('countries/:countryCode/methods')
+  @Public()
   getCountryMethods(@Param('countryCode') countryCode: string) {
     const profile =
       this.identityService.getVerificationMethodsForCountry(countryCode);
