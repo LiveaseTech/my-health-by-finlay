@@ -3,6 +3,7 @@ import type { HTMLAttributes, ReactNode } from 'react';
 interface CardProps extends HTMLAttributes<HTMLDivElement> {
   surface?: 'white' | 'light-blue' | 'tint';
   padding?: 'sm' | 'md' | 'lg';
+  interactive?: boolean;
   children: ReactNode;
 }
 
@@ -21,13 +22,16 @@ const PADDING_CLASSES = {
 export function Card({
   surface = 'white',
   padding = 'md',
+  interactive = false,
   className = '',
   children,
   ...props
 }: CardProps) {
   return (
     <div
-      className={`rounded-brand-lg shadow-brand-card ${SURFACE_CLASSES[surface]} ${PADDING_CLASSES[padding]} ${className}`}
+      className={`rounded-brand-lg shadow-brand-card transition-all duration-200 ease-out ${
+        interactive ? 'interactive-card hover:shadow-brand-card-hover' : ''
+      } ${SURFACE_CLASSES[surface]} ${PADDING_CLASSES[padding]} ${className}`}
       {...props}
     >
       {children}

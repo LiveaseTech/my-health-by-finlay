@@ -311,7 +311,7 @@ export default function PartnerConsolesPage() {
                 <p className="text-xs text-brand-body">{group.description}</p>
               </div>
 
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 motion-stagger">
                 {group.roles.map((role) => {
                   const Icon = role.icon;
                   return (
@@ -319,12 +319,13 @@ export default function PartnerConsolesPage() {
                       key={role.code}
                       surface="white"
                       padding="md"
-                      className="flex h-full flex-col justify-between gap-4 border-2 border-brand-border"
+                      interactive
+                      className="group flex h-full flex-col justify-between gap-4 border-2 border-brand-border"
                     >
                       <div className="space-y-2">
                         <div className="flex items-center justify-between gap-2">
                           <span
-                            className={`inline-flex h-10 w-10 items-center justify-center rounded-2xl ${role.bg}`}
+                            className={`inline-flex h-10 w-10 items-center justify-center rounded-2xl transition-transform duration-200 group-hover:scale-110 group-hover:rotate-3 ${role.bg}`}
                           >
                             <Icon className="h-5 w-5" />
                           </span>

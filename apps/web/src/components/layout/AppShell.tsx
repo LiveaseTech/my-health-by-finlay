@@ -381,7 +381,7 @@ export function AppShell({ children, pageTitle }: AppShellProps) {
           </div>
         </aside>
 
-        <main className="min-w-0 flex-1">{children}</main>
+        <main key={pathname} className="min-w-0 flex-1 animate-fade-up">{children}</main>
       </div>
 
       {/* Mobile Bottom Navigation */}
@@ -412,8 +412,8 @@ export function AppShell({ children, pageTitle }: AppShellProps) {
                 }`}
               >
                 <span
-                  className={`flex h-7 w-10 items-center justify-center rounded-full transition ${
-                    active ? `${item.iconBg} ${item.iconColor}` : ''
+                  className={`flex h-7 w-10 items-center justify-center rounded-full transition-all duration-200 ease-out ${
+                    active ? `${item.iconBg} ${item.iconColor} scale-105 shadow-sm` : 'group-hover:scale-105'
                   }`}
                 >
                   <Icon

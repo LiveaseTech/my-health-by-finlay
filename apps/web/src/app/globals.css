@@ -15,6 +15,10 @@
   --brand-border-light-blue: #C9DDF7;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 html,
 body {
   background-color: var(--brand-surface-canvas);
@@ -58,11 +62,52 @@ body {
 @keyframes fadeUp {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(14px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes floatSoft {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes gradientShift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes softGlow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 7px rgba(16, 185, 129, 0);
   }
 }
 
@@ -77,5 +122,69 @@ body {
 }
 
 .animate-fade-up {
-  animation: fadeUp 0.28s ease-out both;
+  animation: fadeUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-scale-in {
+  animation: scaleIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-float-soft {
+  animation: floatSoft 4.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-gradient-x {
+  background-size: 240% 100%;
+  animation: gradientShift 7s ease infinite;
+}
+
+.animate-soft-glow {
+  animation: softGlow 2.4s ease-in-out infinite;
+}
+
+/* Staggered card-grid entrances across the entire app */
+.motion-stagger > * {
+  animation: fadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.motion-stagger > *:nth-child(1) { animation-delay: 25ms; }
+.motion-stagger > *:nth-child(2) { animation-delay: 70ms; }
+.motion-stagger > *:nth-child(3) { animation-delay: 115ms; }
+.motion-stagger > *:nth-child(4) { animation-delay: 160ms; }
+.motion-stagger > *:nth-child(5) { animation-delay: 205ms; }
+.motion-stagger > *:nth-child(6) { animation-delay: 250ms; }
+.motion-stagger > *:nth-child(7) { animation-delay: 295ms; }
+.motion-stagger > *:nth-child(8) { animation-delay: 340ms; }
+.motion-stagger > *:nth-child(9) { animation-delay: 385ms; }
+
+/* Tactile hover & tap response for clickable cards */
+.interactive-card {
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease;
+  will-change: transform;
+}
+
+.interactive-card:hover {
+  transform: translateY(-4px);
+}
+
+.interactive-card:active {
+  transform: translateY(-1px) scale(0.985);
+}
+
+/* Accessibility: respect OS reduced-motion preference globally */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

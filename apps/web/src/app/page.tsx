@@ -181,11 +181,11 @@ const SIGNATURE_FEATURES = [
 export default function HomePage() {
   return (
     <div className="min-h-screen bg-gradient-to-b from-white via-brand-canvas to-brand-light-blue">
-      <div className="h-1.5 w-full bg-gradient-to-r from-[#073B8C] via-[#00B8E6] via-[#39D353] to-[#FFB800]" />
+      <div className="h-1.5 w-full bg-gradient-to-r from-[#073B8C] via-[#00B8E6] via-[#39D353] to-[#FFB800] animate-gradient-x" />
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-6 lg:px-8">
         <BrandLogo variant="horizontal" className="h-10 w-auto sm:h-11" priority />
         <div className="flex items-center gap-2.5">
-          <Badge tone="green">Free Worldwide</Badge>
+          <Badge tone="green" className="animate-soft-glow">Free Worldwide</Badge>
           <Link href="/partners">
             <Button variant="outline" size="sm">
               All 18 Roles
@@ -200,7 +200,7 @@ export default function HomePage() {
       </header>
 
       <main className="mx-auto max-w-6xl space-y-10 px-4 pb-16 pt-4 sm:px-6 lg:px-8">
-        <Card surface="white" padding="lg" className="relative overflow-hidden">
+        <Card surface="white" padding="lg" className="relative overflow-hidden animate-scale-in">
           <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
             <div className="max-w-xl space-y-3">
               <div className="flex flex-wrap items-center gap-2">
@@ -230,25 +230,25 @@ export default function HomePage() {
             </div>
 
             <div className="grid grid-cols-2 gap-3 lg:w-80">
-              <div className="flex flex-col items-center gap-1.5 rounded-brand bg-[#E8F3FF] p-4 text-center">
+              <div className="flex flex-col items-center gap-1.5 rounded-brand bg-[#E8F3FF] p-4 text-center interactive-card animate-float-soft">
                 <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#073B8C] text-white">
                   <ShieldCheck className="h-5 w-5" />
                 </span>
                 <span className="text-xs font-bold text-[#073B8C]">Private Vault</span>
               </div>
-              <div className="flex flex-col items-center gap-1.5 rounded-brand bg-[#E6FAEE] p-4 text-center">
+              <div className="flex flex-col items-center gap-1.5 rounded-brand bg-[#E6FAEE] p-4 text-center interactive-card animate-float-soft" style={{ animationDelay: '0.6s' }}>
                 <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#10B981] text-white">
                   <Globe2 className="h-5 w-5" />
                 </span>
                 <span className="text-xs font-bold text-[#047857]">Country-Ready</span>
               </div>
-              <div className="flex flex-col items-center gap-1.5 rounded-brand bg-[#FFEBE8] p-4 text-center">
+              <div className="flex flex-col items-center gap-1.5 rounded-brand bg-[#FFEBE8] p-4 text-center interactive-card animate-float-soft" style={{ animationDelay: '1.1s' }}>
                 <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#F5654A] text-white">
                   <Stethoscope className="h-5 w-5" />
                 </span>
                 <span className="text-xs font-bold text-[#B8321B]">18 Canonical Roles</span>
               </div>
-              <div className="flex flex-col items-center gap-1.5 rounded-brand bg-[#FFF5D6] p-4 text-center">
+              <div className="flex flex-col items-center gap-1.5 rounded-brand bg-[#FFF5D6] p-4 text-center interactive-card animate-float-soft" style={{ animationDelay: '1.6s' }}>
                 <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#F59E0B] text-white">
                   <Sparkles className="h-5 w-5" />
                 </span>
@@ -276,19 +276,20 @@ export default function HomePage() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4 motion-stagger">
             {ROLE_SIGNUP_CARDS.map((role) => {
               const Icon = role.icon;
               return (
-                <Link key={role.title} href={role.href} className="block">
+                <Link key={role.title} href={role.href} className="group block">
                   <Card
                     surface="white"
                     padding="md"
-                    className={`h-full border-2 transition hover:-translate-y-0.5 hover:shadow-brand-card-hover ${role.borderBg}`}
+                    interactive
+                    className={`h-full border-2 ${role.borderBg}`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span
-                        className={`inline-flex h-11 w-11 items-center justify-center rounded-2xl ${role.iconBg}`}
+                        className={`inline-flex h-11 w-11 items-center justify-center rounded-2xl transition-transform duration-200 group-hover:scale-110 group-hover:rotate-3 ${role.iconBg}`}
                       >
                         <Icon className="h-5 w-5" />
                       </span>
@@ -314,19 +315,20 @@ export default function HomePage() {
               Designed around real lives — useful when healthy, supportive when recovering, and connected across borders.
             </p>
           </div>
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 motion-stagger">
             {SIGNATURE_FEATURES.map((item) => {
               const Icon = item.icon;
               return (
-                <Link key={item.title} href={item.href} className="block">
+                <Link key={item.title} href={item.href} className="group block">
                   <Card
                     surface="white"
                     padding="md"
-                    className={`h-full border-2 transition hover:-translate-y-0.5 hover:shadow-brand-card-hover ${item.cardBg}`}
+                    interactive
+                    className={`h-full border-2 ${item.cardBg}`}
                   >
                     <div className="flex items-center gap-3">
                       <span
-                        className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${item.iconBg}`}
+                        className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3 ${item.iconBg}`}
                       >
                         <Icon className="h-5 w-5" />
                       </span>
