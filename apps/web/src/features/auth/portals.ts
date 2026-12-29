@@ -66,7 +66,7 @@ export const USER_PORTALS: Record<PortalId, UserPortalConfig> = {
     id: 'mobility',
     title: 'Mobility & Helpful-Hands Sign-In',
     subtitle:
-      'Operate ambulances, wheelchair medical cars, Silent SOS dispatches, and care escort requests.',
+      'Operate wheelchair transportation, non-clinical patient transport assistance, care escorts, and Helpful Hands support. Does not dispatch ambulances.',
     badgeLabel: 'Mobility Dispatch Portal',
     localhostPort: BASE_PORT + 3,
     localhostUrl: `http://localhost:${BASE_PORT + 3}/partner/mobility/login`,

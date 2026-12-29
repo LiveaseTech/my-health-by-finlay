@@ -127,6 +127,38 @@ export function AuthPanel({ portalId = 'patient' }: AuthPanelProps) {
         padding="lg"
         className="space-y-5 border-t-4 border-t-[#0D47A1]"
       >
+        {/* Role Switcher so users can sign up or sign in as any role from one place */}
+        <div className="space-y-2 rounded-2xl border border-brand-border bg-brand-canvas/60 p-3">
+          <p className="text-[11px] font-bold uppercase tracking-wide text-brand-muted">
+            Switch Role / Sign Up as Another User
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {(
+              [
+                { id: 'patient', label: 'Patient & Family', href: '/login' },
+                { id: 'clinician', label: 'Doctor & Wellness', href: '/partner/clinician/login' },
+                { id: 'pharmacy', label: 'Pharmacy', href: '/partner/pharmacy/login' },
+                { id: 'mobility', label: 'Mobility & Hands', href: '/partner/mobility/login' },
+                { id: 'owner', label: 'Owner / Admin', href: '/owner-console/login' },
+              ] as const
+            ).map((item) => {
+              const active = item.id === portalId;
+              return (
+                <Link
+                  key={item.id}
+                  href={item.href}
+                  className={`rounded-full border px-3 py-1 text-xs font-bold transition ${
+                    active
+                      ? 'border-[#0D47A1] bg-[#0D47A1] text-white'
+                      : 'border-brand-border bg-white text-brand-deep-blue hover:border-[#0D47A1]'
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </div>
+        </div>
         <div className="grid grid-cols-3 gap-2.5">
           <div className="flex flex-col items-center gap-1.5 rounded-brand bg-[#E8F3FF] p-3 text-center">
             <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#0D47A1] text-white">
@@ -497,7 +529,7 @@ export function AuthPanel({ portalId = 'patient' }: AuthPanelProps) {
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link href={portal.destinationPath}>
                   <Button variant="green" size="md">
-                    Open {portal.badgeLabel} (Local Preview)
+                    Open {portal.badgeLabel} (Demo Preview)
                   </Button>
                 </Link>
                 <Button
