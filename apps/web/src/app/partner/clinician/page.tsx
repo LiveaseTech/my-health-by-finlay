@@ -7,6 +7,7 @@ import { AssistantFollowUpDesk } from '@/components/care/AssistantFollowUpDesk';
 import { DoctorFollowUpPanel } from '@/components/care/DoctorFollowUpPanel';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
+import { RoleResponsibilityBanner } from '@/components/ui/RoleResponsibilityBanner';
 import { StepGuide } from '@/components/ui/StepGuide';
 import { AuthGuard } from '@/features/auth';
 
@@ -28,11 +29,29 @@ export default function ClinicianPartnerPage() {
         loginHref="/partner/clinician/login"
       >
         <div className="space-y-5">
+          {activeTab === 'doctor' ? (
+            <RoleResponsibilityBanner
+              roleLabel="Licensed Clinician / Independent Practitioner"
+              roleBadge="CLINICIAN · INDEPENDENT_PRACTITIONER"
+              canView="Consented patient charts, symptom reports, labs, and verified history."
+              canAct="Order investigations, refer wellness/specialists, or invoke audited 1h break-glass."
+              canSubmitOrConfirm="Prescribe & sign e-Rx, confirm appointments, submit diagnoses & outcomes."
+              blocked="Unconsented patients outside an audited 1-hour emergency break-glass event."
+            />
+          ) : (
+            <RoleResponsibilityBanner
+              roleLabel="Doctor Assistant / Nurse Coordinator"
+              roleBadge="CLINICAL_ASSISTANT"
+              canView="Delegated clinic follow-up queues and recovery intake context."
+              canAct="Coordinate appointments, intake vitals, and route follow-ups to the doctor."
+              canSubmitOrConfirm="Submit intake check-ins and recovery status updates."
+              blocked="Cannot sign prescriptions, issue diagnoses, or overwrite clinician findings."
+            />
+          )}
           <Card surface="white" padding="lg" className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Badge tone="cyan">Dedicated Clinical Portal</Badge>
-                <Badge tone="green">Port 3101</Badge>
+                <Badge tone="cyan">Isolated Clinical Portal</Badge>
               </div>
               <div className="flex flex-wrap gap-2">
                 <button

@@ -2,6 +2,7 @@
 
 import { AppShell } from '@/components/layout/AppShell';
 import { CaregiverHub } from '@/components/care/CaregiverHub';
+import { RoleResponsibilityBanner } from '@/components/ui/RoleResponsibilityBanner';
 import { StepGuide } from '@/components/ui/StepGuide';
 import { AuthGuard } from '@/features/auth';
 
@@ -14,6 +15,14 @@ export default function CaregiverPage() {
         loginHref="/login"
       >
         <div className="space-y-5">
+          <RoleResponsibilityBanner
+            roleLabel="Family Carer / Relative"
+            roleBadge="FAMILY_CARER · Consent Scoped"
+            canView="Only the specific patient info and med reminders explicitly shared."
+            canAct="Request authorised non-clinical transport or manage shared appointments."
+            canSubmitOrConfirm="Submit permitted check-in responses or manual SOS where authorised."
+            blocked="Unconsented records, prescribing, changing doses, or overriding revocation."
+          />
           <StepGuide
             heading="Caregiver Hub (3 easy steps)"
             currentStep={1}
@@ -27,8 +36,8 @@ export default function CaregiverPage() {
                 helperText: 'Verify with Face ID, Fingerprint, or 6-digit SMS OTP.',
               },
               {
-                title: 'Log or Alert',
-                helperText: 'Log daily check-in, approve refills, or send Silent SOS.',
+                title: 'Log or Request',
+                helperText: 'Submit permitted check-in, view reminders, or send manual SOS request.',
               },
             ]}
             nextActionTip="Select the family member you are helping right now before updating records."

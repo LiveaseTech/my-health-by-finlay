@@ -2,6 +2,7 @@
 
 import { AppShell } from '@/components/layout/AppShell';
 import { WellnessPartnerConsole } from '@/components/care/WellnessPartnerConsole';
+import { RoleResponsibilityBanner } from '@/components/ui/RoleResponsibilityBanner';
 import { StepGuide } from '@/components/ui/StepGuide';
 import { AuthGuard } from '@/features/auth';
 
@@ -20,6 +21,14 @@ export default function WellnessPartnerPage() {
         loginHref="/partner/clinician/login"
       >
         <div className="space-y-5">
+          <RoleResponsibilityBanner
+            roleLabel="Wellness Provider"
+            roleBadge="WELLNESS_PROVIDER · Referral Only"
+            canView="Explicitly authorised referral reason and shared wellness summary only."
+            canAct="Schedule wellness sessions and escalate clinical red flags to a doctor."
+            canSubmitOrConfirm="Submit wellness progress notes and mark sessions Completed."
+            blocked="No default clinical chart access, no prescribing, and no diagnosing."
+          />
           <StepGuide
             heading="Wellness & Holistic Care Guide (3 easy steps)"
             currentStep={1}

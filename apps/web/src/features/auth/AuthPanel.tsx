@@ -139,7 +139,6 @@ export function AuthPanel({ portalId = 'patient' }: AuthPanelProps) {
                 { id: 'clinician', label: 'Doctor & Wellness', href: '/partner/clinician/login' },
                 { id: 'pharmacy', label: 'Pharmacy', href: '/partner/pharmacy/login' },
                 { id: 'mobility', label: 'Mobility & Hands', href: '/partner/mobility/login' },
-                { id: 'owner', label: 'Owner / Admin', href: '/owner-console/login' },
               ] as const
             ).map((item) => {
               const active = item.id === portalId;

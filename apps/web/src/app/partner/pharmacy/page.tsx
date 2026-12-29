@@ -2,6 +2,7 @@
 
 import { AppShell } from '@/components/layout/AppShell';
 import { PharmacyFulfillmentConsole } from '@/components/care/PharmacyFulfillmentConsole';
+import { RoleResponsibilityBanner } from '@/components/ui/RoleResponsibilityBanner';
 import { StepGuide } from '@/components/ui/StepGuide';
 import { AuthGuard } from '@/features/auth';
 
@@ -14,6 +15,14 @@ export default function PharmacyPartnerPage() {
         loginHref="/partner/pharmacy/login"
       >
         <div className="space-y-5">
+          <RoleResponsibilityBanner
+            roleLabel="Pharmacy Partner"
+            roleBadge="PHARMACY_VENDOR"
+            canView="Assigned e-prescriptions and MEDICINE allergy flags only."
+            canAct="Place allergy-check hold, prepare orders, and flag unavailable stock."
+            canSubmitOrConfirm="Confirm Ready for Pickup, Out for Delivery, Delivered, or Rejected."
+            blocked="Food allergies, clinical notes, diagnoses, and full patient charts."
+          />
           <StepGuide
             heading="Pharmacy Queue Guide (3 easy steps)"
             currentStep={1}
