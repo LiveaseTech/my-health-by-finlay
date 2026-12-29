@@ -91,11 +91,11 @@ export function PatientIdentitySafetyBar({
   const [addEcPhone, setAddEcPhone] = useState<string>('');
   const [ecEditError, setEcEditError] = useState<string>('');
 
-  // Registration form
+  // Registration form (empty defaults so no sample number confuses users)
   const [newName, setNewName] = useState<string>('');
-  const [newAge, setNewAge] = useState<string>('34');
+  const [newAge, setNewAge] = useState<string>('');
   const [newGender, setNewGender] = useState<'male' | 'female'>('male');
-  const [newBloodGroup, setNewBloodGroup] = useState<string>('O+');
+  const [newBloodGroup, setNewBloodGroup] = useState<string>('');
   const [contactRows, setContactRows] = useState<
     Array<{ name: string; relation: ContactRelation; phone: string }>
   >([{ name: '', relation: 'Parent', phone: '' }]);
@@ -324,7 +324,7 @@ export function PatientIdentitySafetyBar({
               className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#10B981] bg-[#E6FAEE] px-3 py-1.5 text-xs font-bold text-[#0F7A4D] transition hover:bg-white"
             >
               <UserPlus className="h-3.5 w-3.5" />
-              <span>Register + Contacts</span>
+              <span>Add Family Profile</span>
             </button>
             <button
               type="button"
@@ -332,7 +332,7 @@ export function PatientIdentitySafetyBar({
               className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#6366F1] bg-[#EEF2FF] px-3 py-1.5 text-xs font-bold text-[#4338CA] transition hover:bg-white"
             >
               <PhoneCall className="h-3.5 w-3.5" />
-              <span>Edit Contacts ({activePatient.emergencyContacts.length})</span>
+              <span>Trusted Contacts ({activePatient.emergencyContacts.length})</span>
             </button>
             <button
               type="button"
@@ -340,7 +340,7 @@ export function PatientIdentitySafetyBar({
               className="inline-flex items-center gap-1.5 rounded-full bg-[#DC2626] px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#B91C1C]"
             >
               <Ambulance className="h-3.5 w-3.5" />
-              <span>Unresponsive Emergency</span>
+              <span>Request Urgent Help</span>
             </button>
           </div>
         </div>
@@ -351,11 +351,17 @@ export function PatientIdentitySafetyBar({
           </p>
         ) : null}
 
-        {/* Multi-Patient Switcher (Zero Patient Confusion) */}
+        {/* Manage Trusted Contacts (One-Time Setup — Edit Anytime) */}
         {showContactsEditor ? (
           <div className="mt-3 space-y-3 rounded-2xl border-2 border-[#C7D2FE] bg-white p-4">
-            <p className="text-xs font-bold text-brand-deep-blue">
-              Manage Emergency Contacts for {activePatient.fullName}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-bold text-brand-deep-blue">
+                Trusted Contacts for {activePatient.fullName}
+              </p>
+              <Badge tone="green">Saved Once — Edit Anytime</Badge>
+            </div>
+            <p className="text-[11px] text-brand-muted">
+              Used only if you manually request help or opt in to missed check-in follow-ups. Does not detect unconsciousness or dispatch ambulances.
             </p>
             <div className="space-y-1.5">
               {activePatient.emergencyContacts.map((ec) => (
@@ -394,32 +400,41 @@ export function PatientIdentitySafetyBar({
                 </div>
               ))}
             </div>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
-              <input
-                type="text"
-                value={addEcName}
-                onChange={(e) => setAddEcName(e.target.value)}
-                placeholder="Contact Name"
-                className="rounded-xl border border-brand-border px-3 py-1.5 text-xs"
-              />
-              <select
-                value={addEcRelation}
-                onChange={(e) => setAddEcRelation(e.target.value as ContactRelation)}
-                className="rounded-xl border border-brand-border px-3 py-1.5 text-xs"
-              >
-                {RELATION_OPTIONS.map((rel) => (
-                  <option key={rel} value={rel}>
-                    {rel}
-                  </option>
-                ))}
-              </select>
-              <input
-                type="text"
-                value={addEcPhone}
-                onChange={(e) => setAddEcPhone(e.target.value)}
-                placeholder="Phone Number"
-                className="rounded-xl border border-brand-border px-3 py-1.5 text-xs"
-              />
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-4 items-end">
+              <label className="block space-y-1 text-[11px] font-bold text-brand-deep-blue">
+                <span>Contact Full Name</span>
+                <input
+                  type="text"
+                  value={addEcName}
+                  onChange={(e) => setAddEcName(e.target.value)}
+                  placeholder="e.g. Priya Menon"
+                  className="w-full rounded-xl border border-brand-border px-3 py-1.5 text-xs font-normal"
+                />
+              </label>
+              <label className="block space-y-1 text-[11px] font-bold text-brand-deep-blue">
+                <span>Who They Are (Role)</span>
+                <select
+                  value={addEcRelation}
+                  onChange={(e) => setAddEcRelation(e.target.value as ContactRelation)}
+                  className="w-full rounded-xl border border-brand-border px-3 py-1.5 text-xs font-normal"
+                >
+                  {RELATION_OPTIONS.map((rel) => (
+                    <option key={rel} value={rel}>
+                      {rel}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block space-y-1 text-[11px] font-bold text-brand-deep-blue">
+                <span>Mobile (+ Country Code)</span>
+                <input
+                  type="tel"
+                  value={addEcPhone}
+                  onChange={(e) => setAddEcPhone(e.target.value)}
+                  placeholder="e.g. +971 50 123 4567"
+                  className="w-full rounded-xl border border-brand-border px-3 py-1.5 text-xs font-normal"
+                />
+              </label>
               <Button
                 variant="primary"
                 size="sm"
@@ -493,99 +508,172 @@ export function PatientIdentitySafetyBar({
           </div>
         ) : null}
 
-        {/* Patient Registration + Mandatory Emergency Contacts Form */}
+        {/* One-Time Patient Registration + Trusted Contacts Form (Clearly Labelled) */}
         {showRegisterModal ? (
-          <div className="mt-3 space-y-3 rounded-2xl border-2 border-[#9FEAB8] bg-white p-4">
-            <p className="text-xs font-bold text-brand-deep-blue">
-              Register Patient Identity &amp; Emergency Contacts (Relatives, Doctor, Mobility)
-            </p>
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-4">
-              <input
-                type="text"
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-                placeholder="Patient Full Name"
-                className="rounded-xl border border-brand-border bg-white px-3 py-2 text-xs font-semibold text-brand-deep-blue"
-              />
-              <input
-                type="number"
-                min={1}
-                max={120}
-                value={newAge}
-                onChange={(e) => setNewAge(e.target.value)}
-                placeholder="Age"
-                className="rounded-xl border border-brand-border bg-white px-3 py-2 text-xs font-semibold text-brand-deep-blue"
-              />
-              <select
-                value={newGender}
-                onChange={(e) =>
-                  setNewGender(e.target.value === 'female' ? 'female' : 'male')
-                }
-                className="rounded-xl border border-brand-border bg-white px-3 py-2 text-xs font-semibold text-brand-deep-blue"
-              >
-                <option value="male">Male</option>
-                <option value="female">Female</option>
-              </select>
-              <input
-                type="text"
-                value={newBloodGroup}
-                onChange={(e) => setNewBloodGroup(e.target.value)}
-                placeholder="Blood Group (e.g. O+)"
-                className="rounded-xl border border-brand-border bg-white px-3 py-2 text-xs font-semibold text-brand-deep-blue"
-              />
+          <div className="mt-3 space-y-4 rounded-2xl border-2 border-[#9FEAB8] bg-white p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-bold text-brand-deep-blue">
+                  Register Patient Profile &amp; Trusted Contacts (One-Time Setup)
+                </p>
+                <p className="text-[11px] text-brand-muted">
+                  Fill this once during account creation (or when adding a family member). You won&apos;t be asked again on daily screens.
+                </p>
+              </div>
+              <Badge tone="green">Saved Once</Badge>
             </div>
 
-            <div className="space-y-2">
-              <p className="text-[11px] font-bold uppercase text-brand-muted">
-                Emergency Contacts List (Required for Unresponsive Silent SOS &amp; 7-Day Alert)
-              </p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <label className="block space-y-1">
+                <span className="text-[11px] font-bold text-brand-deep-blue">
+                  Full Name <span className="text-[#B8321B]">*</span>
+                </span>
+                <input
+                  type="text"
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  placeholder="e.g. Aarav Menon"
+                  className="w-full rounded-xl border border-brand-border bg-white px-3 py-2 text-xs font-semibold text-brand-deep-blue"
+                />
+                <span className="block text-[10px] text-brand-muted">
+                  Shown on your Health ID and shared only with your consent.
+                </span>
+              </label>
+
+              <label className="block space-y-1">
+                <span className="text-[11px] font-bold text-brand-deep-blue">
+                  Age (in years) <span className="text-[#B8321B]">*</span>
+                </span>
+                <input
+                  type="number"
+                  min={1}
+                  max={120}
+                  value={newAge}
+                  onChange={(e) => setNewAge(e.target.value)}
+                  placeholder="e.g. 34"
+                  className="w-full rounded-xl border border-brand-border bg-white px-3 py-2 text-xs font-semibold text-brand-deep-blue"
+                />
+                <span className="block text-[10px] text-brand-muted">
+                  Used for age-appropriate wellness check-ins and reminders.
+                </span>
+              </label>
+
+              <label className="block space-y-1">
+                <span className="text-[11px] font-bold text-brand-deep-blue">
+                  Body Map Preference
+                </span>
+                <select
+                  value={newGender}
+                  onChange={(e) =>
+                    setNewGender(e.target.value === 'female' ? 'female' : 'male')
+                  }
+                  className="w-full rounded-xl border border-brand-border bg-white px-3 py-2 text-xs font-semibold text-brand-deep-blue"
+                >
+                  <option value="male">Male body view</option>
+                  <option value="female">Female body view</option>
+                </select>
+                <span className="block text-[10px] text-brand-muted">
+                  Sets your default symptom body map. Change anytime.
+                </span>
+              </label>
+
+              <label className="block space-y-1">
+                <span className="text-[11px] font-bold text-brand-deep-blue">
+                  Blood Group (Optional)
+                </span>
+                <input
+                  type="text"
+                  value={newBloodGroup}
+                  onChange={(e) => setNewBloodGroup(e.target.value)}
+                  placeholder="e.g. O+, A-, or leave blank"
+                  className="w-full rounded-xl border border-brand-border bg-white px-3 py-2 text-xs font-semibold text-brand-deep-blue"
+                />
+                <span className="block text-[10px] text-brand-muted">
+                  Helpful reference for doctors. Skip if unknown.
+                </span>
+              </label>
+            </div>
+
+            <div className="space-y-2 border-t border-brand-border pt-3">
+              <div>
+                <p className="text-[11px] font-bold uppercase text-brand-deep-blue">
+                  Trusted / Emergency Contacts (Optional — Opt-In)
+                </p>
+                <p className="text-[11px] text-brand-muted">
+                  Add a relative, doctor, or mobility helper who can be notified when you request help or opt in to missed check-in alerts. This does not detect unconsciousness or dispatch ambulances.
+                </p>
+              </div>
               {contactRows.map((row, idx) => (
-                <div key={idx} className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                  <input
-                    type="text"
-                    value={row.name}
-                    onChange={(e) =>
-                      setContactRows((prev) =>
-                        prev.map((r, i) =>
-                          i === idx ? { ...r, name: e.target.value } : r,
-                        ),
-                      )
-                    }
-                    placeholder="Relative / Contact Name"
-                    className="rounded-xl border border-brand-border bg-white px-3 py-1.5 text-xs"
-                  />
-                  <select
-                    value={row.relation}
-                    onChange={(e) =>
-                      setContactRows((prev) =>
-                        prev.map((r, i) =>
-                          i === idx
-                            ? { ...r, relation: e.target.value as ContactRelation }
-                            : r,
-                        ),
-                      )
-                    }
-                    className="rounded-xl border border-brand-border bg-white px-3 py-1.5 text-xs"
-                  >
-                    {RELATION_OPTIONS.map((rel) => (
-                      <option key={rel} value={rel}>
-                        {rel}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    type="text"
-                    value={row.phone}
-                    onChange={(e) =>
-                      setContactRows((prev) =>
-                        prev.map((r, i) =>
-                          i === idx ? { ...r, phone: e.target.value } : r,
-                        ),
-                      )
-                    }
-                    placeholder="Phone / Alert Number"
-                    className="rounded-xl border border-brand-border bg-white px-3 py-1.5 text-xs"
-                  />
+                <div key={idx} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <label className="block space-y-1">
+                    <span className="text-[11px] font-bold text-brand-deep-blue">
+                      Contact Full Name
+                    </span>
+                    <input
+                      type="text"
+                      value={row.name}
+                      onChange={(e) =>
+                        setContactRows((prev) =>
+                          prev.map((r, i) =>
+                            i === idx ? { ...r, name: e.target.value } : r,
+                          ),
+                        )
+                      }
+                      placeholder="e.g. Meera Menon"
+                      className="w-full rounded-xl border border-brand-border bg-white px-3 py-1.5 text-xs"
+                    />
+                    <span className="block text-[10px] text-brand-muted">
+                      Who should receive alerts you authorise.
+                    </span>
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-[11px] font-bold text-brand-deep-blue">
+                      Relationship / Role
+                    </span>
+                    <select
+                      value={row.relation}
+                      onChange={(e) =>
+                        setContactRows((prev) =>
+                          prev.map((r, i) =>
+                            i === idx
+                              ? { ...r, relation: e.target.value as ContactRelation }
+                              : r,
+                          ),
+                        )
+                      }
+                      className="w-full rounded-xl border border-brand-border bg-white px-3 py-1.5 text-xs"
+                    >
+                      {RELATION_OPTIONS.map((rel) => (
+                        <option key={rel} value={rel}>
+                          {rel}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="block text-[10px] text-brand-muted">
+                      Choose relative, doctor, or mobility helper.
+                    </span>
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-[11px] font-bold text-brand-deep-blue">
+                      Mobile Number (+ Country Code)
+                    </span>
+                    <input
+                      type="tel"
+                      value={row.phone}
+                      onChange={(e) =>
+                        setContactRows((prev) =>
+                          prev.map((r, i) =>
+                            i === idx ? { ...r, phone: e.target.value } : r,
+                          ),
+                        )
+                      }
+                      placeholder="e.g. +971 50 123 4567"
+                      className="w-full rounded-xl border border-brand-border bg-white px-3 py-1.5 text-xs"
+                    />
+                    <span className="block text-[10px] text-brand-muted">
+                      Include country code so alerts reach them anywhere.
+                    </span>
+                  </label>
                 </div>
               ))}
               <button
