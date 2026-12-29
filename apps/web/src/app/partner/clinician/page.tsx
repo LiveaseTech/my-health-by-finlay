@@ -20,6 +20,7 @@ export default function ClinicianPartnerPage() {
           'CLINICIAN',
           'CLINICAL_ASSISTANT',
           'HOSPITAL_ADMIN',
+          'INDEPENDENT_PRACTITIONER',
           'SUPER_ADMIN',
           'OPS_ADMIN',
         ]}

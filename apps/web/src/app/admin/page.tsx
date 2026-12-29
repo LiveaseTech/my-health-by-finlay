@@ -57,8 +57,8 @@ const ROLE_GROUPS = [
   },
   {
     group: 'HEALTHCARE_PARTNER',
-    label: 'Healthcare & Service Partners (6 Roles)',
-    roles: 'CLINICIAN, CLINICAL_ASSISTANT, HOSPITAL_ADMIN, PHARMACY_VENDOR, MOBILITY_VENDOR, WELLNESS_PROVIDER',
+    label: 'Healthcare & Service Partners (7 Roles)',
+    roles: 'CLINICIAN, CLINICAL_ASSISTANT, HOSPITAL_ADMIN, PHARMACY_VENDOR, MOBILITY_VENDOR, WELLNESS_PROVIDER, INDEPENDENT_PRACTITIONER',
   },
   {
     group: 'END_USER',

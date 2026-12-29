@@ -46,7 +46,13 @@ export const USER_PORTALS: Record<PortalId, UserPortalConfig> = {
     localhostUrl: `http://localhost:${BASE_PORT + 1}/partner/clinician/login`,
     loginPath: '/partner/clinician/login',
     destinationPath: '/partner/clinician',
-    allowedRoles: ['CLINICIAN', 'CLINICAL_ASSISTANT', 'HOSPITAL_ADMIN', 'WELLNESS_PROVIDER'],
+    allowedRoles: [
+      'CLINICIAN',
+      'CLINICAL_ASSISTANT',
+      'HOSPITAL_ADMIN',
+      'WELLNESS_PROVIDER',
+      'INDEPENDENT_PRACTITIONER',
+    ],
     showInPublicDirectory: true,
   },
   pharmacy: {
