@@ -2,6 +2,7 @@
 
 import { AppShell } from '@/components/layout/AppShell';
 import { CaregiverHub } from '@/components/care/CaregiverHub';
+import { LiveWorkflowTracker } from '@/components/care/LiveWorkflowTracker';
 import { RoleResponsibilityBanner } from '@/components/ui/RoleResponsibilityBanner';
 import { StepGuide } from '@/components/ui/StepGuide';
 import { AuthGuard } from '@/features/auth';
@@ -41,6 +42,12 @@ export default function CaregiverPage() {
               },
             ]}
             nextActionTip="Select the family member you are helping right now before updating records."
+          />
+          <LiveWorkflowTracker
+            heading="Family Connected Requests & Reminders"
+            viewerRole="PATIENT"
+            viewerLabel="Patient / Family Carer"
+            allowedTypes={['APPOINTMENT', 'PHARMACY_REFILL', 'MOBILITY_ESCORT', 'WELLNESS_REFERRAL']}
           />
           <CaregiverHub />
         </div>

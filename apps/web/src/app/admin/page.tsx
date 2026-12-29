@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { SaasRevenueAdminPanel } from '@/components/admin/SaasRevenueAdminPanel';
+import { LiveWorkflowTracker } from '@/components/care/LiveWorkflowTracker';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -358,11 +359,18 @@ function AdminConsoleContent() {
       ) : null}
 
       {ownerTab === 'sos' ? (
-        <Card surface="white" padding="md" className="space-y-4 border-t-4 border-t-[#DC2626]">
-          <div className="flex items-center gap-2 text-[#B8321B]">
-            <ShieldAlert className="h-5 w-5" />
-            <h2 className="text-base font-bold">Live Silent SOS &amp; Wellbeing Escalation Monitor</h2>
-          </div>
+        <div className="space-y-5">
+          <LiveWorkflowTracker
+            heading="Platform-Wide Connected Requests & Auto-Escalation Monitor"
+            viewerRole="OPS_ADMIN"
+            viewerLabel="Platform Admin / Ops"
+            adminOversightMode
+          />
+          <Card surface="white" padding="md" className="space-y-4 border-t-4 border-t-[#DC2626]">
+            <div className="flex items-center gap-2 text-[#B8321B]">
+              <ShieldAlert className="h-5 w-5" />
+              <h2 className="text-base font-bold">Escalations &amp; Wellbeing SLA Monitor</h2>
+            </div>
           {dispatches.map((d) => (
             <div
               key={d.id}
@@ -380,6 +388,7 @@ function AdminConsoleContent() {
             </div>
           ))}
         </Card>
+        </div>
       ) : null}
 
       {ownerTab === 'audit' ? (

@@ -5,6 +5,7 @@ import { ClipboardCheck, Stethoscope } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { AssistantFollowUpDesk } from '@/components/care/AssistantFollowUpDesk';
 import { DoctorFollowUpPanel } from '@/components/care/DoctorFollowUpPanel';
+import { LiveWorkflowTracker } from '@/components/care/LiveWorkflowTracker';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { RoleResponsibilityBanner } from '@/components/ui/RoleResponsibilityBanner';
@@ -48,6 +49,16 @@ export default function ClinicianPartnerPage() {
               blocked="Cannot sign prescriptions, issue diagnoses, or overwrite clinician findings."
             />
           )}
+          <LiveWorkflowTracker
+            heading={
+              activeTab === 'doctor'
+                ? 'Doctor Connected Activity Pipeline'
+                : 'Assistant Follow-Up & Slot Confirmation Queue'
+            }
+            viewerRole={activeTab === 'doctor' ? 'CLINICIAN' : 'CLINICAL_ASSISTANT'}
+            viewerLabel={activeTab === 'doctor' ? 'Doctor / Clinician' : 'Clinic / Assistant'}
+            allowedTypes={['APPOINTMENT', 'PHARMACY_REFILL', 'WELLNESS_REFERRAL']}
+          />
           <Card surface="white" padding="lg" className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">

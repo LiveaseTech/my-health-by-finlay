@@ -1,6 +1,7 @@
 'use client';
 
 import { AppShell } from '@/components/layout/AppShell';
+import { LiveWorkflowTracker } from '@/components/care/LiveWorkflowTracker';
 import { PharmacyFulfillmentConsole } from '@/components/care/PharmacyFulfillmentConsole';
 import { RoleResponsibilityBanner } from '@/components/ui/RoleResponsibilityBanner';
 import { StepGuide } from '@/components/ui/StepGuide';
@@ -41,6 +42,12 @@ export default function PharmacyPartnerPage() {
               },
             ]}
             nextActionTip="Tap the next action button on any green Allergy-Verified order below."
+          />
+          <LiveWorkflowTracker
+            heading="Pharmacy Connected Refill Pipeline"
+            viewerRole="PHARMACY_VENDOR"
+            viewerLabel="Pharmacy Partner"
+            allowedTypes={['PHARMACY_REFILL']}
           />
           <PharmacyFulfillmentConsole />
         </div>

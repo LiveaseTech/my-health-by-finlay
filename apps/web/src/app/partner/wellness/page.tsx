@@ -1,6 +1,7 @@
 'use client';
 
 import { AppShell } from '@/components/layout/AppShell';
+import { LiveWorkflowTracker } from '@/components/care/LiveWorkflowTracker';
 import { WellnessPartnerConsole } from '@/components/care/WellnessPartnerConsole';
 import { RoleResponsibilityBanner } from '@/components/ui/RoleResponsibilityBanner';
 import { StepGuide } from '@/components/ui/StepGuide';
@@ -47,6 +48,12 @@ export default function WellnessPartnerPage() {
               },
             ]}
             nextActionTip="Tap Book Session or Complete on any patient wellness referral below."
+          />
+          <LiveWorkflowTracker
+            heading="Wellness Referral Pipeline"
+            viewerRole="WELLNESS_PROVIDER"
+            viewerLabel="Wellness Provider"
+            allowedTypes={['WELLNESS_REFERRAL']}
           />
           <WellnessPartnerConsole />
         </div>

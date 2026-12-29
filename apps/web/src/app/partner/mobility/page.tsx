@@ -1,6 +1,7 @@
 'use client';
 
 import { AppShell } from '@/components/layout/AppShell';
+import { LiveWorkflowTracker } from '@/components/care/LiveWorkflowTracker';
 import { MobilityDispatchConsole } from '@/components/care/MobilityDispatchConsole';
 import { RoleResponsibilityBanner } from '@/components/ui/RoleResponsibilityBanner';
 import { StepGuide } from '@/components/ui/StepGuide';
@@ -41,6 +42,12 @@ export default function MobilityPartnerPage() {
               },
             ]}
             nextActionTip="Non-clinical support only. For medical emergencies, patients contact local emergency services directly."
+          />
+          <LiveWorkflowTracker
+            heading="Mobility & Helpful Hands Live Dispatch Pipeline"
+            viewerRole="MOBILITY_VENDOR"
+            viewerLabel="Mobility Partner"
+            allowedTypes={['MOBILITY_ESCORT']}
           />
           <MobilityDispatchConsole />
         </div>
