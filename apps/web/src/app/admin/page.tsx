@@ -6,6 +6,7 @@ import {
   Activity,
   Building2,
   CheckCircle2,
+  CreditCard,
   Database,
   FileSearch,
   Globe,
@@ -14,6 +15,7 @@ import {
   Users,
 } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
+import { SaasRevenueAdminPanel } from '@/components/admin/SaasRevenueAdminPanel';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -69,7 +71,7 @@ const ROLE_GROUPS = [
 
 function AdminConsoleContent() {
   const { user } = useAuth();
-  const [ownerTab, setOwnerTab] = useState<'partners' | 'schemes' | 'sos' | 'audit'>('partners');
+  const [ownerTab, setOwnerTab] = useState<'revenue' | 'partners' | 'schemes' | 'sos' | 'audit'>('revenue');
   const [partners, setPartners] = useState<PartnerOnboardingApplication[]>([]);
   const [dispatches, setDispatches] = useState<MobilityDispatchOrder[]>([]);
   const [auditEvents, setAuditEvents] = useState<AuditTrailEvent[]>([]);
@@ -196,22 +198,22 @@ function AdminConsoleContent() {
     <div className="space-y-6">
       <Card surface="white" padding="lg">
         <div className="flex flex-wrap items-center gap-2">
-          <Badge tone="blue">Platform Owner &amp; Admin Control</Badge>
-          <Badge tone="green">Cloud Firestore + 17-Role RBAC</Badge>
+          <Badge tone="blue">Platform Admin Control</Badge>
+          <Badge tone="green">18-Role RBAC · Complete System Control</Badge>
         </div>
         <h1 className="mt-3 text-2xl font-bold text-brand-deep-blue">
-          Governance, Partner Approvals, SOS Oversight &amp; Audit Logs
+          Platform Admin — SaaS Revenue, Plans, Governance &amp; Audit Logs
         </h1>
         <p className="mt-1 text-sm text-brand-body">
-          Isolated Platform Owner command center (Port 3104) to verify partner workspaces,
-          approve official government health schemes, monitor live SOS alerts, and inspect immutable AuditLogs.
+          Isolated Platform Admin command center (dedicated login: <code>/platform-admin/login</code>) to manage SaaS subscription plans, payments, vouchers, discounts, partner verification, welfare schemes, and immutable audit logs.
         </p>
 
         <div className="mt-4 flex flex-wrap gap-2">
           {[
+            { id: 'revenue', label: 'Revenue, Plans & Vouchers', icon: CreditCard },
             { id: 'partners', label: `Partners & Roles (${partners.length})`, icon: Building2 },
             { id: 'schemes', label: 'Gov Schemes Queue', icon: Globe },
-            { id: 'sos', label: `SOS & Wellbeing SLA (${dispatches.filter((d) => d.priority === 'EMERGENCY_SOS').length})`, icon: Activity },
+            { id: 'sos', label: `Escalations & SLA (${dispatches.filter((d) => d.priority === 'EMERGENCY_SOS').length})`, icon: Activity },
             { id: 'audit', label: `Audit Logs (${auditEvents.length})`, icon: FileSearch },
           ].map((tab) => {
             const Icon = tab.icon;
@@ -236,7 +238,7 @@ function AdminConsoleContent() {
       </Card>
 
       <StepGuide
-        heading="Owner & Admin Guide (3 easy steps)"
+        heading="Platform Admin Guide (3 easy steps)"
         currentStep={actionMessage ? 3 : schemes.length > 0 ? 2 : 1}
         steps={[
           {
@@ -278,6 +280,8 @@ function AdminConsoleContent() {
           </div>
         </div>
       </Card>
+
+      {ownerTab === 'revenue' ? <SaasRevenueAdminPanel /> : null}
 
       {ownerTab === 'partners' ? (
         <Card surface="white" padding="md" className="space-y-4 border-t-4 border-t-[#6366F1]">
@@ -587,8 +591,8 @@ export default function AdminControlPage() {
           'FINANCE_ADMIN',
           'SUPPORT_ADMIN',
         ]}
-        sectionLabel="Platform Owner & Admin Console"
-        loginHref="/owner-console/login"
+        sectionLabel="Platform Admin Console"
+        loginHref="/platform-admin/login"
       >
         <AdminConsoleContent />
       </AuthGuard>

@@ -83,13 +83,13 @@ export const USER_PORTALS: Record<PortalId, UserPortalConfig> = {
   },
   owner: {
     id: 'owner',
-    title: 'Platform Owner & Admin Sign-In',
+    title: 'Platform Admin Sign-In',
     subtitle:
-      'Restricted administration link for Super Admin, Operations, Compliance, Finance, and Support verification.',
-    badgeLabel: 'Platform Owner Only',
+      'Restricted administration link for Platform Admin roles (Super Admin, Operations, Compliance, Finance, and Support).',
+    badgeLabel: 'Platform Admin Only',
     localhostPort: BASE_PORT + 4,
-    localhostUrl: `http://localhost:${BASE_PORT + 4}/owner-console/login`,
-    loginPath: '/owner-console/login',
+    localhostUrl: `http://localhost:${BASE_PORT + 4}/platform-admin/login`,
+    loginPath: '/platform-admin/login',
     destinationPath: '/admin',
     allowedRoles: [
       'SUPER_ADMIN',
